@@ -112,17 +112,13 @@ function Pills({ items, onOpen }: { items: Move[]; onOpen: (id: string) => void 
 function Ticker({
   items,
   loading,
-  league,
   onOpen,
   onHome,
-  onLeague,
 }: {
   items: Move[] | null
   loading: boolean
-  league: LeagueId
   onOpen: (id: string) => void
   onHome: () => void
-  onLeague: (league: LeagueId) => void
 }) {
   const scroller = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
@@ -183,7 +179,7 @@ function Ticker({
   }, [loop, signature])
 
   return (
-    <header className="ticker">
+    <div className="ticker">
       <button type="button" className="brand" onClick={onHome}>
         <img src={logo} alt="Jacob Talks Baseball" />
       </button>
@@ -231,8 +227,7 @@ function Ticker({
           </>
         )}
       </div>
-      <LeagueMenu league={league} onChange={onLeague} />
-    </header>
+    </div>
   )
 }
 
@@ -421,7 +416,51 @@ export default function App() {
       <a className="skip" href={tab === "moves" ? "#wire" : `#${tab}`}>
         Skip to {tab}
       </a>
-      <Ticker items={tickerItems} loading={moves === null && !error} league={league} onOpen={openMove} onHome={home} onLeague={selectLeague} />
+      <header className="topbar">
+        <Ticker items={tickerItems} loading={moves === null && !error} onOpen={openMove} onHome={home} />
+        <div className="navbar">
+          <nav className="tabs" aria-label="Sections">
+          {league === "mlb" ? (
+          <a href="/mlbmoves" aria-current={tab === "moves" ? "page" : undefined} onClick={(event) => selectTab("moves", event)}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 4.5h12M2 8h12M2 11.5h8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+            Moves
+          </a>
+          ) : null}
+          <a href={placePath(league, "feed")} aria-current={tab === "feed" ? "page" : undefined} onClick={(event) => selectTab("feed", event)}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="3" width="12" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M7 6.5 L11 8 L7 9.5 Z" fill="currentColor" />
+            </svg>
+            Feed
+          </a>
+          <a href={placePath(league, "scores")} aria-current={tab === "scores" ? "page" : undefined} onClick={(event) => selectTab("scores", event)}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M8 3v10M2 8h12" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+            Scores
+          </a>
+          <a href={placePath(league, "teams")} aria-current={tab === "teams" ? "page" : undefined} onClick={(event) => selectTab("teams", event)}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="5.5" cy="5" r="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <circle cx="11" cy="5.5" r="1.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M1.8 13.2c.3-2 1.8-3.2 3.7-3.2s3.4 1.2 3.7 3.2M10 10.2c1.3.2 2.3 1.1 2.7 3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+            Teams
+          </a>
+          </nav>
+          <LeagueMenu league={league} onChange={selectLeague} />
+          <ProfileButton
+            pressed={tab === "profile"}
+            onOpen={() => {
+              visit("profile")
+              window.scrollTo({ top: 0, behavior: scrollBehavior() })
+            }}
+          />
+        </div>
+      </header>
       <main id={tab === "moves" ? undefined : tab}>
         {tab === "feed" ? (
           <FeedView key={league} league={league} />
@@ -522,47 +561,6 @@ export default function App() {
           </>
         )}
       </main>
-      <div className="dock-row">
-        <nav className="dock" aria-label="Sections">
-        {league === "mlb" ? (
-        <a href="/mlbmoves" aria-current={tab === "moves" ? "page" : undefined} onClick={(event) => selectTab("moves", event)}>
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M2 4.5h12M2 8h12M2 11.5h8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-          Moves
-        </a>
-        ) : null}
-        <a href={placePath(league, "feed")} aria-current={tab === "feed" ? "page" : undefined} onClick={(event) => selectTab("feed", event)}>
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <rect x="2" y="3" width="12" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
-            <path d="M7 6.5 L11 8 L7 9.5 Z" fill="currentColor" />
-          </svg>
-          Feed
-        </a>
-        <a href={placePath(league, "scores")} aria-current={tab === "scores" ? "page" : undefined} onClick={(event) => selectTab("scores", event)}>
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-            <path d="M8 3v10M2 8h12" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          </svg>
-          Scores
-        </a>
-        <a href={placePath(league, "teams")} aria-current={tab === "teams" ? "page" : undefined} onClick={(event) => selectTab("teams", event)}>
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <circle cx="5.5" cy="5" r="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
-            <circle cx="11" cy="5.5" r="1.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-            <path d="M1.8 13.2c.3-2 1.8-3.2 3.7-3.2s3.4 1.2 3.7 3.2M10 10.2c1.3.2 2.3 1.1 2.7 3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-          Teams
-        </a>
-        </nav>
-        <ProfileButton
-          pressed={tab === "profile"}
-          onOpen={() => {
-            visit("profile")
-            window.scrollTo({ top: 0, behavior: scrollBehavior() })
-          }}
-        />
-      </div>
       {league === "mlb" && champions > 0 ? <ChampionToast key={champions} onDone={() => setChampions(0)} /> : null}
       {sheet ? (
         <Sheet

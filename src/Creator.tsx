@@ -55,7 +55,7 @@ export function ProfileButton({ pressed, onOpen }: { pressed: boolean; onOpen: (
   return (
     <a
       href="/jacob"
-      className="profile-fab"
+      className="profile-link"
       aria-current={pressed ? "page" : undefined}
       aria-label="Jacob Olenick"
       onClick={(event) => {
