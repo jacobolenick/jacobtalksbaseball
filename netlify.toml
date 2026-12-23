@@ -29,7 +29,7 @@
   status = 200
 
 [[redirects]]
-  from = "/newsfeed/"
+  from = "/newsfeed/*"
   to = "/index.html"
   status = 200
 

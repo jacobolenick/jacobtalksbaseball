@@ -94,6 +94,17 @@ function termsFrom(paragraphsIn: string[]): string[] {
   return found
 }
 
+/** The summary a page offers for link previews. */
+export function descriptionFrom(html: string): string {
+  for (const [meta] of html.matchAll(/<meta\b[^>]*>/gi)) {
+    if (!/(?:property|name)=["'](?:og:description|description)["']/i.test(meta)) continue
+    const content = meta.match(/content="([^"]*)"|content='([^']*)'/i)
+    const text = decode(content?.[1] ?? content?.[2] ?? "")
+    if (text) return text
+  }
+  return ""
+}
+
 export function briefFromHtml(html: string, pageUrl = ""): Brief | null {
   if (!/class="entry-content/.test(html)) return null
   const title = titleFrom(html)

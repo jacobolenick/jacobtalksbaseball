@@ -1,4 +1,4 @@
-import { allowedArticleUrl, briefFromHtml, sourceName } from "../brief"
+import { allowedArticleUrl, briefFromHtml, descriptionFrom, sourceName } from "../brief"
 import { handleWorld } from "./world"
 import { VIDEO_CHANNELS } from "../channels"
 import { atomFromEntries, channelEntries, dateFromEtag, datedUploads, mergeUploads, postedWithin, uploadsFromChannel, type ChannelEntry } from "../feed"
@@ -234,11 +234,12 @@ export async function handleApi(rawUrl: string, options?: { cache?: boolean }): 
         signal: AbortSignal.timeout(8000),
       })
       if (!response.ok) return reply(502, "text/plain; charset=utf-8", "Article unavailable", cache)
-      const brief = briefFromHtml(await response.text(), targetUrl)
+      const html = await response.text()
+      const brief = briefFromHtml(html, targetUrl)
       return reply(
         200,
         "application/json; charset=utf-8",
-        JSON.stringify(brief ?? { title: "", summary: "", terms: [], source: sourceName(targetUrl) }),
+        JSON.stringify(brief ?? { title: "", summary: descriptionFrom(html), terms: [], source: sourceName(targetUrl) }),
         cache,
       )
     } catch {

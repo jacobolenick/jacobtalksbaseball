@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { feedWhen, loadFeed, type FeedItem, type FeedKind } from "./feed"
-import { feedLede, type LeagueId } from "./league"
+import { feedLede, storyPath, type LeagueId } from "./league"
+import { findStory, storySlug } from "./story"
+import { StoryMissing, StoryPage } from "./StoryPage"
 import { loadWorldFeed } from "./world"
 import { YouTubeFrame } from "./YouTube"
 
@@ -89,7 +91,17 @@ function ShortRail({ items, onOpen }: { items: FeedItem[]; onOpen: (item: FeedIt
   )
 }
 
-function StoryCard({ item, onOpen }: { item: FeedItem; onOpen: (item: FeedItem) => void }) {
+function StoryCard({
+  item,
+  league,
+  onOpen,
+  onStory,
+}: {
+  item: FeedItem
+  league: LeagueId
+  onOpen: (item: FeedItem) => void
+  onStory: (slug: string) => void
+}) {
   const playable = Boolean(item.videoId)
   const body = (
     <>
@@ -101,15 +113,25 @@ function StoryCard({ item, onOpen }: { item: FeedItem; onOpen: (item: FeedItem) 
         <p className="meta">
           {[item.author && item.author !== item.source ? item.author : "", item.source, feedWhen(item.stamp)].filter(Boolean).join(" · ")}
         </p>
-        {item.kind === "news" && item.url ? (
-          <a className="story-link" href={item.url} target="_blank" rel="noopener noreferrer">
-            Read on {item.source}
-          </a>
-        ) : null}
       </div>
     </>
   )
-  if (!playable) return <article className="story">{body}</article>
+  if (!playable) {
+    const slug = storySlug(item)
+    return (
+      <a
+        className="story"
+        href={storyPath(league, slug)}
+        onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+          event.preventDefault()
+          onStory(slug)
+        }}
+      >
+        {body}
+      </a>
+    )
+  }
   return (
     <button type="button" className="story" onClick={() => onOpen(item)}>
       {body}
@@ -155,13 +177,38 @@ function Player({ item, onClose }: { item: FeedItem; onClose: () => void }) {
   )
 }
 
-export function FeedView({ league = "mlb" }: { league?: LeagueId }) {
+export function FeedView({
+  league = "mlb",
+  story,
+  onStory,
+  onBack,
+}: {
+  league?: LeagueId
+  story?: string
+  onStory: (slug: string) => void
+  onBack: () => void
+}) {
   const [items, setItems] = useState<FeedItem[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all")
   const [player, setPlayer] = useState<FeedItem | null>(null)
   const [attempt, setAttempt] = useState(0)
   const closePlayer = useCallback(() => setPlayer(null), [])
+  const listTop = useRef(0)
+  const shown = useRef(story)
+
+  // Opening a story starts at its top, and closing it returns to the same spot in the feed.
+  useLayoutEffect(() => {
+    if (shown.current === story) return
+    shown.current = story
+    setPlayer(null)
+    window.scrollTo({ top: story ? 0 : listTop.current, behavior: "instant" })
+  }, [story])
+
+  function openStory(slug: string) {
+    if (!story) listTop.current = window.scrollY
+    onStory(slug)
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -187,6 +234,28 @@ export function FeedView({ league = "mlb" }: { league?: LeagueId }) {
         )
       : stories.filter((item) => item.kind === filter)
   const visibleShorts = filter === "all" ? shorts.slice(0, 8) : shorts
+
+  if (story && items) {
+    const open = findStory(items, story)
+    return (
+      <>
+        {open ? (
+          <StoryPage
+            key={open.id}
+            item={open}
+            items={items}
+            storyPath={(slug) => storyPath(league, slug)}
+            onBack={onBack}
+            onStory={openStory}
+            onVideo={setPlayer}
+          />
+        ) : (
+          <StoryMissing onBack={onBack} />
+        )}
+        {player?.videoId ? <Player item={player} onClose={closePlayer} /> : null}
+      </>
+    )
+  }
 
   return (
     <>
@@ -237,7 +306,7 @@ export function FeedView({ league = "mlb" }: { league?: LeagueId }) {
           ) : visibleStories.length ? (
             <div className="feed-list">
               {visibleStories.map((item) => (
-                <StoryCard key={item.id} item={item} onOpen={setPlayer} />
+                <StoryCard key={item.id} item={item} league={league} onOpen={setPlayer} onStory={openStory} />
               ))}
             </div>
           ) : (

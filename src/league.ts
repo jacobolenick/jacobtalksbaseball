@@ -28,7 +28,8 @@ export function leagueOption(id: LeagueId): LeagueOption {
   return LEAGUES.find((league) => league.id === id) ?? LEAGUES[0]
 }
 
-export type Place = { league: LeagueId; tab: PageTab }
+/** `story` is the address of an open article in the feed. */
+export type Place = { league: LeagueId; tab: PageTab; story?: string }
 
 export function placePath(league: LeagueId, tab: PageTab): string {
   if (league === "mlb") return pathForTab(tab)
@@ -37,13 +38,18 @@ export function placePath(league: LeagueId, tab: PageTab): string {
   return `/${league}/scores`
 }
 
+export function storyPath(league: LeagueId, slug: string): string {
+  return `${placePath(league, "feed")}/${slug}`
+}
+
 export function readPlace(pathname: string): Place {
   const path = pathname.replace(/\/+$/, "") || "/"
-  const [first, second] = path.split("/").filter(Boolean)
+  const [first, second, third] = path.split("/").filter(Boolean)
   if (first && FOREIGN.has(first) && isForeignLeague(first)) {
     const tab: PageTab = second === "feed" || second === "newsfeed" ? "feed" : second === "teams" ? "teams" : "scores"
-    return { league: first, tab }
+    return tab === "feed" && third ? { league: first, tab, story: third } : { league: first, tab }
   }
+  if (first === "newsfeed" && second) return { league: "mlb", tab: "feed", story: second }
   return { league: "mlb", tab: tabFromPath(path) }
 }
 

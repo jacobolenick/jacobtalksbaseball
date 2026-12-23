@@ -6,7 +6,7 @@ import logo from "./assets/logo.png"
 import { ChampionToast } from "./ChampionToast"
 import { FeedView } from "./FeedView"
 import { LeagueMenu } from "./LeagueMenu"
-import { placePath, readPlace, type LeagueId } from "./league"
+import { placePath, readPlace, storyPath, type LeagueId, type Place } from "./league"
 import { ProfileButton, ProfilePage } from "./Creator"
 import { ScoresView } from "./ScoresView"
 import { TeamsView } from "./TeamsView"
@@ -291,7 +291,9 @@ export default function App() {
   const [pulseId, setPulseId] = useState<string | null>(null)
   const [sheet, setSheet] = useState<SheetRequest | null>(null)
   const [place, setPlace] = useState(() => readPlace(window.location.pathname))
-  const { league, tab } = place
+  const { league, tab, story } = place
+  const placeRef = useRef<Place>(place)
+  placeRef.current = place
   const [champions, setChampions] = useState(0)
   const movesRef = useRef<Move[] | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -358,14 +360,17 @@ export default function App() {
 
   useEffect(() => {
     const current = readPlace(window.location.pathname)
-    const path = placePath(current.league, current.tab)
+    const path = current.story ? storyPath(current.league, current.story) : placePath(current.league, current.tab)
     if (window.location.pathname !== path) history.replaceState({ league: current.league, tab: current.tab }, "", path)
     if (current.league === "mlb" && current.tab === "scores") setChampions((value) => value + 1)
     const onPop = () => {
       const page = readPlace(window.location.pathname)
+      const before = placeRef.current
       setPlace(page)
       if (page.league === "mlb" && page.tab === "scores") setChampions((value) => value + 1)
-      window.scrollTo({ top: 0, behavior: scrollBehavior() })
+      // The feed looks after its own scrolling when a story opens or closes.
+      const withinFeed = before.tab === "feed" && page.tab === "feed" && before.league === page.league
+      if (!withinFeed) window.scrollTo({ top: 0, behavior: scrollBehavior() })
     }
     window.addEventListener("popstate", onPop)
     return () => window.removeEventListener("popstate", onPop)
@@ -375,9 +380,24 @@ export default function App() {
     const target: LeagueId = next === "profile" ? "mlb" : nextLeague
     const path = placePath(target, next)
     if (window.location.pathname !== path) history.pushState({ league: target, tab: next }, "", path)
+    const leavingStory = Boolean(story) && next === "feed" && target === league
     setPlace({ league: target, tab: next })
     if (target === "mlb" && next === "scores") setChampions((value) => value + 1)
-    if (!(target === "mlb" && next === "moves")) window.scrollTo({ top: 0, behavior: scrollBehavior() })
+    if (!leavingStory && !(target === "mlb" && next === "moves")) window.scrollTo({ top: 0, behavior: scrollBehavior() })
+  }
+
+  function openStory(slug: string) {
+    // Count the stories opened in a row, so Back to Feed can skip past them.
+    const depth = story ? Number(history.state?.depth ?? 0) : 0
+    const next = story && !depth ? 0 : depth + 1
+    history.pushState({ league, tab: "feed", depth: next }, "", storyPath(league, slug))
+    setPlace({ league, tab: "feed", story: slug })
+  }
+
+  function closeStory() {
+    const depth = Number(history.state?.depth ?? 0)
+    if (depth > 0) history.go(-depth)
+    else visit("feed")
   }
 
   function selectTab(next: PageTab, event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; button: number; preventDefault: () => void }) {
@@ -463,7 +483,7 @@ export default function App() {
       </header>
       <main id={tab === "moves" ? undefined : tab}>
         {tab === "feed" ? (
-          <FeedView key={league} league={league} />
+          <FeedView key={league} league={league} story={story} onStory={openStory} onBack={closeStory} />
         ) : league !== "mlb" && tab === "scores" ? (
           <WorldScores key={league} league={league} />
         ) : league !== "mlb" && tab === "teams" ? (
