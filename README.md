@@ -74,7 +74,7 @@ Then open http://127.0.0.1:5173.
 
 ## Follow Jacob
 
-[YouTube](https://www.youtube.com/@jacobtalks-baseball) · [Instagram](https://www.instagram.com/jacobtalksbaseball/) · [TikTok](https://www.tiktok.com/@jacobtalksbaseball) · [X](https://x.com/jtalksbaseball) · [Facebook](https://www.facebook.com/profile.php?id=61595596657892)
+[YouTube](https://www.youtube.com/@jacobtalks-baseball) · [Instagram](https://www.instagram.com/jacobtalksbaseball/) · [TikTok](https://www.tiktok.com/@jacobtalksbaseball) · [Facebook](https://www.facebook.com/profile.php?id=61595596657892)
 
 ---
 
