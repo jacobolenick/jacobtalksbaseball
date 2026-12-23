@@ -50,7 +50,11 @@ function aliasPattern(alias: string): RegExp {
   return new RegExp(`(?:^|[^a-z0-9])${escaped}(?=[^a-z0-9]|$)`, "i")
 }
 
-export function clubsIn(text: string): Club[] {
+// Clubs in Japan and Korea that share a nickname with an MLB club.
+const NAMESAKES = /\b(?:(?:hanshin|kia) tigers|(?:yomiuri|lotte) giants|lg twins)\b/gi
+
+export function clubsIn(raw: string): Club[] {
+  const text = raw.replace(NAMESAKES, (name) => " ".repeat(name.length))
   const found: { club: Club; index: number }[] = []
   for (const club of CLUBS) {
     let index = -1

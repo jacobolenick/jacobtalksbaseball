@@ -7,19 +7,26 @@ export function fold(value: string): string {
     .toLowerCase()
     .replace(/&amp;|&#0?38;/g, " and ")
     .replace(/[’‘]/g, "'")
+    .replace(/\b([a-z])\.(?=[a-z]\b)/g, "$1")
     .replace(/[^a-z0-9']+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
 }
 
+/** Name parts without "Jr." or a note like "(b. 2003)". */
+function nameParts(name: string): string[] {
+  const parts = fold(name.replace(/\([^)]*\)/g, " ")).split(" ").filter(Boolean)
+  return parts.length > 1 && /^(jr|sr|ii|iii|iv)$/.test(parts[parts.length - 1]) ? parts.slice(0, -1) : parts
+}
+
 export function lastName(name: string): string {
-  const parts = fold(name).split(" ").filter(Boolean)
+  const parts = nameParts(name)
   return parts[parts.length - 1] ?? ""
 }
 
 export function samePlayer(a: string, b: string): boolean {
-  const left = fold(a).split(" ").filter(Boolean)
-  const right = fold(b).split(" ").filter(Boolean)
+  const left = nameParts(a)
+  const right = nameParts(b)
   if (!left.length || !right.length) return false
   if (left[left.length - 1] !== right[right.length - 1]) return false
   if (left.length >= 2 && right.length >= 2) return left[0] === right[0]
@@ -31,9 +38,30 @@ export function slugify(name: string): string {
 }
 
 export function isEditorial(title: string): boolean {
-  return /outlook|candidates|considering|gm search|front office|mailbag|power ranking|prediction|roundup|what to expect/i.test(
+  return /outlook|candidates|considering|gm search|front office|mailbag|power ranking|prediction|roundup|what to expect|coaching staff|bonus (?:money|pool)|rule 5/i.test(
     title,
   )
+}
+
+/**
+ * MLB Trade Rumors tags every completed move "Transactions". Rumors, notes, coaching hires,
+ * chats, and "This Date In Transactions History" don't carry it, though they name players too.
+ */
+export function reportsMove(title: string, categories: string[]): boolean {
+  if (/\bth(?:is|e) (?:date|day) in\b/i.test(title)) return false
+  if (!categories.length || categories.some((category) => fold(category) === "transactions")) return true
+  return /\bopt(?:s|ed|ing)? (?:out|in)\b|\b(?:player|club|mutual) option\b|\boption decisions?\b/i.test(title)
+}
+
+const FOREIGN_LEAGUES: { short: string; re: RegExp }[] = [
+  { short: "KBO", re: /\bkbo\b|korea baseball organization/i },
+  { short: "NPB", re: /\bnpb\b|nippon professional baseball/i },
+  { short: "CPBL", re: /\bcpbl\b|chinese professional baseball league/i },
+  { short: "Mexican League", re: /mexican (?:baseball )?league/i },
+]
+
+export function foreignLeague(text: string): string | undefined {
+  return FOREIGN_LEAGUES.find((league) => league.re.test(text))?.short
 }
 
 const SECTION_LABELS = new Set([
@@ -47,7 +75,8 @@ const SECTION_LABELS = new Set([
 export function isSectionLabel(label: string): boolean {
   const folded = fold(label)
   if (SECTION_LABELS.has(folded)) return true
-  return /outlook|originals|newsstand|mailbag|candidates/.test(folded)
+  if (foreignLeague(label)) return true
+  return /outlook|originals|newsstand|mailbag|candidates|\b(opener|notes|polls?|chats?|podcast|history|obituaries|retirement|mlbpa|bargaining|free agents)\b/.test(folded)
 }
 
 type Anchor = {
@@ -134,10 +163,38 @@ function indexes(text: string, re: RegExp): number[] {
   return found
 }
 
+const TITLE_VERBS: { re: RegExp; kind: Kind }[] = [
+  { re: /\bsign(?:s|ed|ing)?\b|\bagree(?:s|d)?\b|\bextend(?:s|ed)?\b/g, kind: "signing" },
+  { re: /\bdesignat(?:e|es|ed)\b|\bdfa\b/g, kind: "dfa" },
+  { re: /\bclaim(?:s|ed)?\b/g, kind: "claim" },
+  { re: /\boutright(?:s|ed)?\b/g, kind: "outright" },
+  { re: /\breleas(?:e|es|ed)\b/g, kind: "release" },
+  { re: /\bacquir(?:e|es|ed)\b|\btrade(?:s|d)?\b|\bswap(?:s|ped)?\b/g, kind: "trade" },
+]
+
+function titleIndex(title: string, player: string): number {
+  const last = lastName(player)
+  return last.length < 2 ? -1 : fold(title).search(new RegExp(`\\b${last.replace(/[^a-z0-9]/g, ".")}\\b`))
+}
+
+export function inTitle(title: string, player: string): boolean {
+  return titleIndex(title, player) >= 0
+}
+
+/** The headline's own verb for a player it names: "Yankees Claim Abner, Outright Hampton". */
+export function kindFromTitle(title: string, player: string): Kind | null {
+  const text = fold(title)
+  const at = titleIndex(title, player)
+  if (at < 0 || /\bopt(?:s|ed|ing|ions?)?\b/.test(text)) return null
+  const verbs = TITLE_VERBS.flatMap((verb) => indexes(text, verb.re).map((index) => ({ index, kind: verb.kind }))).sort((a, b) => a.index - b.index)
+  const before = verbs.filter((verb) => verb.index < at)
+  return (before[before.length - 1] ?? verbs[0])?.kind ?? null
+}
+
 export function classifyAround(raw: string, player: string): Kind | null {
   const text = fold(raw)
-  const foldedPlayer = fold(player)
-  const last = foldedPlayer.split(" ").filter(Boolean).pop() ?? ""
+  const foldedPlayer = nameParts(player).join(" ")
+  const last = lastName(player)
   if (last.length < 3) return null
 
   let nameAt = text.indexOf(foldedPlayer)

@@ -280,3 +280,93 @@ test("club nicknames stay specific", () => {
     ["A's", "Red Sox"],
   )
 })
+
+test("only completed moves are read from MLB Trade Rumors", () => {
+  const none = (title: string, categories: string[], text: string) => assert.deepEqual(movesFromReport(report({ title, categories, text })), [])
+  none(
+    "This Date In Transactions History: Dodgers Trade Matt Kemp To Reds",
+    ["Cincinnati Reds", "Los Angeles Dodgers", "This Date In Transactions History", "Matt Kemp"],
+    "The Dodgers traded Matt Kemp to the Reds.",
+  )
+  none("Giants Aren't Trading Rafael Devers", ["San Francisco Giants", "Rafael Devers"], "The Giants will not trade Rafael Devers.")
+  none("The Opener: Moore, Reds, Astros", ["The Opener"], "The Opener looks at a trade between the Reds and Astros.")
+  none("Padres To Promote Scott Mitchell To Bullpen Coach", ["San Diego Padres", "Scott Mitchell"], "Scott Mitchell was a minor league coach.")
+})
+
+test("overseas signings name the league and are not credited to an MLB club", () => {
+  const wallner = movesFromReport(
+    report({
+      title: "NPB's Hanshin Tigers Sign Matt Wallner",
+      categories: ["Minnesota Twins", "Nippon Professional Baseball", "Transactions", "Matt Wallner"],
+      text: "The Hanshin Tigers of Nippon Professional Baseball signed Matt Wallner. He split 2026 with a minor league club.",
+    }),
+  )
+  assert.deepEqual(wallner.map((move) => `${move.playerName}:${move.chip}:${move.detail}`), ["Matt Wallner:Signed:NPB contract"])
+  assert.equal(wallner[0].teamId, undefined)
+  assert.equal(wallner[0].teamAbbr, "NPB")
+
+  const lorenzen = movesFromReport(
+    report({
+      title: "Michael Lorenzen Signs With KBO's KT Wiz",
+      categories: ["Korea Baseball Organization", "Newsstand", "Transactions", "Michael Lorenzen"],
+      text: "Michael Lorenzen signed a one-year contract with the KT Wiz of the Korea Baseball Organization.",
+    }),
+  )
+  assert.deepEqual(lorenzen.map((move) => `${move.playerName}:${move.detail}`), ["Michael Lorenzen:KBO contract"])
+
+  const back = movesFromReport(
+    report({
+      title: "Rangers Sign Kazuto Taguchi To Minors Contract",
+      categories: ["Nippon Professional Baseball", "Texas Rangers", "Transactions", "Kazuto Taguchi"],
+      text: "The Rangers signed Kazuto Taguchi to a minor league contract.",
+    }),
+  )
+  assert.deepEqual(back.map((move) => `${move.playerName}:${move.chip}:${move.detail}`), ["Kazuto Taguchi:Minors:Rangers · Minor league contract"])
+  assert.deepEqual(clubsIn("Hanshin Tigers and Detroit Tigers").map((club) => club.nick), ["Tigers"])
+  assert.deepEqual(clubsIn("Yomiuri Giants"), [])
+})
+
+test("the headline decides what happened to each player it names", () => {
+  const read = (title: string, categories: string[], text = title) =>
+    movesFromReport(report({ title, categories: ["Transactions", ...categories], text })).map((move) => `${move.playerName}:${move.chip}:${move.detail}`)
+  assert.deepEqual(
+    read("Cubs Sign Teruaki Sato", ["Chicago Cubs", "Teruaki Sato"], "The Cubs added Teruaki Sato, who was once a trade target."),
+    ["Teruaki Sato:Signed:Cubs · Major league contract"],
+  )
+  assert.deepEqual(read("Blue Jays Sign Jazz Chisholm Jr.", ["Toronto Blue Jays", "Jazz Chisholm Jr."]), [
+    "Jazz Chisholm Jr.:Signed:Blue Jays · Major league contract",
+  ])
+  assert.deepEqual(read("Padres Acquire Jarren Duran", ["Boston Red Sox", "San Diego Padres", "Jarren Duran", "Gage Workman"]), [
+    "Jarren Duran:Traded:Red Sox → Padres",
+  ])
+  assert.deepEqual(
+    read("Pirates Acquire Zac Leigh From Cubs For Javier Rivas", ["Chicago Cubs", "Pittsburgh Pirates", "Javier Rivas", "Zac Leigh"]),
+    ["Javier Rivas:Traded:Pirates → Cubs", "Zac Leigh:Traded:Cubs → Pirates"],
+  )
+  assert.deepEqual(read("Brewers Trade Garrett Stallings To Astros", ["Houston Astros", "Milwaukee Brewers", "Garrett Stallings"]), [
+    "Garrett Stallings:Traded:Brewers → Astros",
+  ])
+  assert.deepEqual(read("Yankees Claim Philip Abner, Outright Chase Hampton", ["New York Yankees", "Chase Hampton", "Philip Abner"]), [
+    "Chase Hampton:Outrighted:Yankees",
+    "Philip Abner:Claimed:Yankees",
+  ])
+})
+
+test("a signing written up weeks after it was logged is listed once", () => {
+  const txs = movesFromTransactions([
+    {
+      id: 20,
+      date: "2026-11-23",
+      typeCode: "SFA",
+      description: "Houston Astros signed free agent LHP CD Pelham to a minor league contract.",
+      person: { id: 200, fullName: "CD Pelham" },
+      toTeam: { id: 117, name: "Houston Astros" },
+    },
+  ])
+  const story = movesFromReport(
+    report({ title: "Astros Sign CD Pelham To Minor League Deal", date: "2026-12-20", categories: ["Houston Astros", "Transactions", "C.D. Pelham"] }),
+  )
+  const moves = assemble(txs, story)
+  assert.equal(moves.length, 1)
+  assert.equal(moves[0].date, "2026-11-23")
+})

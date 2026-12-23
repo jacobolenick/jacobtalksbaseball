@@ -43,6 +43,14 @@ function mergePair(tx: Move, story: Move): Move {
   }
 }
 
+/** A signing is often reported days before it is official. A bare last name needs a closer date. */
+function sameWindow(a: Move, b: Move): boolean {
+  const full = a.playerName.trim().includes(" ") && b.playerName.trim().includes(" ")
+  // Minor league deals can be written up weeks after they were logged.
+  if (full && a.kind === "signing" && b.kind === "signing" && a.teamId && a.teamId === b.teamId) return true
+  return daysBetween(a.date, b.date) <= (full ? 7 : 2)
+}
+
 export function assemble(transactions: Move[], reports: Move[]): Move[] {
   const used = new Set<string>()
   const merged = transactions.map((tx) => {
@@ -50,7 +58,7 @@ export function assemble(transactions: Move[], reports: Move[]): Move[] {
       (report) =>
         !used.has(report.id) &&
         samePlayer(report.playerName, tx.playerName) &&
-        daysBetween(report.date, tx.date) <= 2 &&
+        sameWindow(report, tx) &&
         kindsCompatible(report.kind, tx.kind),
     )
     if (!story) return tx
@@ -64,7 +72,7 @@ export function assemble(transactions: Move[], reports: Move[]): Move[] {
     const covered = [...merged, ...extras].some(
       (move) =>
         samePlayer(move.playerName, report.playerName) &&
-        daysBetween(move.date, report.date) <= 2 &&
+        sameWindow(move, report) &&
         kindsCompatible(move.kind, report.kind),
     )
     if (!covered) extras.push(report)
