@@ -16,36 +16,38 @@ export type FeedItem = {
   videoId?: string
 }
 
-function decode(value: string): string {
+export function decode(value: string): string {
   return value
     .replace(/<!\[CDATA\[|\]\]>/g, "")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&#8217;|&rsquo;|[’‘]/g, "'")
+    .replace(/&#0?39;|&apos;|&#8216;|&lsquo;|&#8217;|&rsquo;|[’‘]/g, "'")
     .replace(/&#8220;|&#8221;|&ldquo;|&rdquo;|[“”]/g, '"')
     .replace(/&#038;|&amp;/g, "&")
     .replace(/&#8230;|&hellip;|…/g, "...")
     .replace(/&quot;/g, '"')
+    .replace(/&#8211;|&ndash;/g, "–")
+    .replace(/&#8212;|&mdash;/g, "—")
     .replace(/&#\d+;/g, " ")
     .replace(/\s+([.,;:!?])/g, "$1")
     .replace(/\s+/g, " ")
     .trim()
 }
 
-function tag(block: string, name: string): string {
+export function tag(block: string, name: string): string {
   const match = block.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`))
   return match ? decode(match[1] ?? "") : ""
 }
 
-function attr(block: string, tagName: string, attribute: string): string {
+export function attr(block: string, tagName: string, attribute: string): string {
   const match = block.match(new RegExp(`<${tagName}\\b[^>]*\\b${attribute}="([^"]+)"`))
   return match?.[1] ?? ""
 }
 
-function blocks(xml: string, name: string): string[] {
+export function blocks(xml: string, name: string): string[] {
   return [...xml.matchAll(new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)</${name}>`, "g"))].map((match) => match[1] ?? "")
 }
 
-function clip(value: string, max: number): string {
+export function clip(value: string, max: number): string {
   if (value.length <= max) return value
   return `${value.slice(0, max).replace(/\s+\S*$/, "")}...`
 }
@@ -378,13 +380,21 @@ async function readXml(url: string, signal: AbortSignal): Promise<string> {
   return response.text()
 }
 
+async function readOutlets(signal: AbortSignal): Promise<FeedItem[]> {
+  const response = await fetch("/api/feed/outlets", { signal })
+  if (!response.ok) throw new Error("Feed unavailable")
+  return ((await response.json()) as { items: FeedItem[] }).items
+}
+
 export async function loadFeed(signal: AbortSignal): Promise<FeedItem[]> {
   const results = await Promise.allSettled([
     readXml("/api/feed/mlb", signal),
     readXml("/api/feed/videos", signal),
     readXml("/api/feed/shorts", signal),
+    readOutlets(signal),
   ])
-  const news = results[0].status === "fulfilled" ? newsFromRss(results[0].value) : []
+  const outlets = results[3].status === "fulfilled" ? results[3].value : []
+  const news = [...(results[0].status === "fulfilled" ? newsFromRss(results[0].value) : []), ...outlets]
   const videos = results[1].status === "fulfilled" ? videosFromAtom(results[1].value, "video") : []
   const cutoff = Date.now() - 3 * 24 * 60 * 60 * 1000
   const shorts =

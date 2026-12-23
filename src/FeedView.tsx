@@ -14,7 +14,7 @@ const FILTERS: { id: "all" | FeedKind; label: string }[] = [
 function Cover({ src, alt }: { src?: string; alt: string }) {
   const [failed, setFailed] = useState(false)
   if (!src || failed) return null
-  return <img src={src} alt={alt} onError={() => setFailed(true)} />
+  return <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />
 }
 
 function ShortCard({ item, onOpen }: { item: FeedItem; onOpen: (item: FeedItem) => void }) {

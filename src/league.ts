@@ -51,7 +51,7 @@ export function feedLede(league: LeagueId): string {
   if (league === "npb") return "News and video from NPB."
   if (league === "lmb") return "News and video from the Mexican League."
   if (league === "lidom") return "News and video from LIDOM."
-  return "News from MLB.com. Video and shorts from MLB, ESPN, and the clubs."
+  return "News from MLB.com, ESPN, FOX Sports, CBS Sports, and more. Video and shorts from MLB, ESPN, and the clubs."
 }
 
 export function scoresLede(league: ForeignLeague, count: number): string {

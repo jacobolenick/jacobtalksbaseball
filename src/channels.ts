@@ -57,6 +57,7 @@ export function baseballClip(title: string): boolean {
   const club = clubsIn(title).some((entry) => {
     if (entry.nick === "Giants") return /san francisco|\bsf\b/.test(lower)
     if (entry.nick === "Rangers") return /\btexas\b/.test(lower)
+    if (entry.nick === "Tigers") return !/\b(lsu|clemson|auburn|memphis|missouri|mizzou)\b/.test(lower)
     if (entry.nick === "Cardinals") return /st\.?\s*louis/.test(lower)
     return true
   })

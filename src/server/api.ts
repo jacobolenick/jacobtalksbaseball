@@ -2,6 +2,7 @@ import { allowedArticleUrl, briefFromHtml, sourceName } from "../brief"
 import { handleWorld } from "./world"
 import { VIDEO_CHANNELS } from "../channels"
 import { atomFromEntries, channelEntries, dateFromEtag, datedUploads, mergeUploads, postedWithin, uploadsFromChannel, type ChannelEntry } from "../feed"
+import { OUTLETS, storiesFromOutlet } from "../outlets"
 import { videosFromYouTube } from "../scores"
 
 export type ApiResult = {
@@ -99,6 +100,32 @@ async function youtubeFeed(kind: "video" | "short"): Promise<string | null> {
   return xml
 }
 
+async function outletStories(): Promise<string | null> {
+  const cached = feedCache.get("outlets")
+  if (cached && Date.now() - cached.at < 5 * 60 * 1000) return cached.xml
+  let reached = false
+  const groups = await Promise.all(
+    OUTLETS.map(async (outlet) => {
+      try {
+        const response = await fetch(outlet.url, {
+          headers: { Accept: "application/json, application/rss+xml, application/xml, text/xml, */*", "User-Agent": UA },
+          signal: AbortSignal.timeout(8000),
+        })
+        if (!response.ok) return []
+        const stories = storiesFromOutlet(outlet, await response.text())
+        reached = true
+        return stories
+      } catch {
+        return []
+      }
+    }),
+  )
+  if (!reached) return null
+  const body = JSON.stringify({ items: groups.flat().sort((a, b) => b.stamp - a.stamp) })
+  feedCache.set("outlets", { at: Date.now(), xml: body })
+  return body
+}
+
 const JACOB_CHANNEL = "UCNdzT3Xk9gRy613TC5wP6Kw"
 
 async function browseChannel(channelId: string, kind: "video" | "short"): Promise<ChannelEntry[] | null> {
@@ -157,6 +184,11 @@ export async function handleApi(rawUrl: string, options?: { cache?: boolean }): 
     } catch {
       return reply(502, "text/plain; charset=utf-8", "Feed unavailable", cache)
     }
+  }
+  if (path === "/api/feed/outlets") {
+    const body = await outletStories()
+    if (body === null) return reply(502, "text/plain; charset=utf-8", "Feed unavailable", cache)
+    return reply(200, "application/json; charset=utf-8", body, cache)
   }
   if (path === "/api/feed/jacob") {
     try {

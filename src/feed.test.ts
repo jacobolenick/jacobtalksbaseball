@@ -153,6 +153,8 @@ test("espn clips stay on baseball and club uploads keep their name", () => {
   assert.equal(espn[0]?.author, "ESPN")
   assert.equal(baseballClip("Texas Rangers homer"), true)
   assert.equal(baseballClip("St. Louis Cardinals"), true)
+  assert.equal(baseballClip("Tigers walk off against the Royals"), true)
+  assert.equal(baseballClip("Louisiana Ragin' Cajuns vs. LSU Tigers | Full Game Highlights"), false)
   assert.equal(baseballClip("NFL trades, MLB champions crowned, and NHL latest"), false)
   const merged = mergeUploads([
     [{ id: "a", title: "A", published: "2026-10-28T00:00:00.000Z", author: "MLB" }],
