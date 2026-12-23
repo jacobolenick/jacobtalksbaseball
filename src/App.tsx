@@ -6,7 +6,7 @@ import logo from "./assets/logo.png"
 import { ChampionToast } from "./ChampionToast"
 import { FeedView } from "./FeedView"
 import { LeagueMenu } from "./LeagueMenu"
-import { placePath, readPlace, storyPath, type LeagueId, type Place } from "./league"
+import { placePath, readPlace, storyPath, type LeagueId } from "./league"
 import { ProfileButton, ProfilePage } from "./Creator"
 import { ScoresView } from "./ScoresView"
 import { TeamsView } from "./TeamsView"
@@ -292,8 +292,16 @@ export default function App() {
   const [sheet, setSheet] = useState<SheetRequest | null>(null)
   const [place, setPlace] = useState(() => readPlace(window.location.pathname))
   const { league, tab, story } = place
-  const placeRef = useRef<Place>(place)
-  placeRef.current = place
+  const shownPage = useRef(`${league}/${tab}`)
+
+  // Every page opens at its top. A smooth scroll would be cut off when the content swaps.
+  // The feed looks after its own scrolling when a story opens or closes.
+  useLayoutEffect(() => {
+    const page = `${league}/${tab}`
+    if (shownPage.current === page) return
+    shownPage.current = page
+    window.scrollTo({ top: 0, behavior: "instant" })
+  }, [league, tab])
   const [champions, setChampions] = useState(0)
   const movesRef = useRef<Move[] | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -365,12 +373,8 @@ export default function App() {
     if (current.league === "mlb" && current.tab === "scores") setChampions((value) => value + 1)
     const onPop = () => {
       const page = readPlace(window.location.pathname)
-      const before = placeRef.current
       setPlace(page)
       if (page.league === "mlb" && page.tab === "scores") setChampions((value) => value + 1)
-      // The feed looks after its own scrolling when a story opens or closes.
-      const withinFeed = before.tab === "feed" && page.tab === "feed" && before.league === page.league
-      if (!withinFeed) window.scrollTo({ top: 0, behavior: scrollBehavior() })
     }
     window.addEventListener("popstate", onPop)
     return () => window.removeEventListener("popstate", onPop)
@@ -380,10 +384,13 @@ export default function App() {
     const target: LeagueId = next === "profile" ? "mlb" : nextLeague
     const path = placePath(target, next)
     if (window.location.pathname !== path) history.pushState({ league: target, tab: next }, "", path)
-    const leavingStory = Boolean(story) && next === "feed" && target === league
     setPlace({ league: target, tab: next })
     if (target === "mlb" && next === "scores") setChampions((value) => value + 1)
-    if (!leavingStory && !(target === "mlb" && next === "moves")) window.scrollTo({ top: 0, behavior: scrollBehavior() })
+  }
+
+  function openPage(next: PageTab) {
+    if (next === tab && !story) window.scrollTo({ top: 0, behavior: scrollBehavior() })
+    visit(next)
   }
 
   function openStory(slug: string) {
@@ -403,7 +410,7 @@ export default function App() {
   function selectTab(next: PageTab, event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; button: number; preventDefault: () => void }) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
     event.preventDefault()
-    visit(next)
+    openPage(next)
   }
 
   function selectLeague(next: LeagueId) {
@@ -474,10 +481,7 @@ export default function App() {
           <LeagueMenu league={league} onChange={selectLeague} />
           <ProfileButton
             pressed={tab === "profile"}
-            onOpen={() => {
-              visit("profile")
-              window.scrollTo({ top: 0, behavior: scrollBehavior() })
-            }}
+            onOpen={() => openPage("profile")}
           />
         </div>
       </header>

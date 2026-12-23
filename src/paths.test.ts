@@ -13,6 +13,6 @@ test("each tab has its own path", () => {
   assert.equal(tabFromPath("/scores"), "scores")
   assert.equal(tabFromPath("/teams"), "teams")
   assert.equal(tabFromPath("/jacob"), "profile")
-  assert.equal(tabFromPath("/"), "moves")
-  assert.equal(tabFromPath("/anything-else"), "moves")
+  assert.equal(tabFromPath("/"), "feed")
+  assert.equal(tabFromPath("/anything-else"), "feed")
 })

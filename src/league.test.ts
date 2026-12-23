@@ -13,7 +13,7 @@ test("foreign leagues have scores, teams, and feed paths", () => {
 })
 
 test("MLB paths stay on the original routes", () => {
-  assert.deepEqual(readPlace("/"), { league: "mlb", tab: "moves" })
+  assert.deepEqual(readPlace("/"), { league: "mlb", tab: "feed" })
   assert.deepEqual(readPlace("/newsfeed"), { league: "mlb", tab: "feed" })
   assert.deepEqual(readPlace("/jacob"), { league: "mlb", tab: "profile" })
   assert.equal(placePath("mlb", "scores"), "/scores")

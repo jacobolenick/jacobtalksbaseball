@@ -15,5 +15,5 @@ export function pathForTab(tab: PageTab): string {
 export function tabFromPath(pathname: string): PageTab {
   const path = pathname.replace(/\/+$/, "") || "/"
   const match = (Object.entries(PATHS) as [PageTab, string][]).find(([, value]) => value === path)
-  return match?.[0] ?? "moves"
+  return match?.[0] ?? "feed"
 }
