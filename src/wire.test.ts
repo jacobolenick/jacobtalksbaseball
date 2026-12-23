@@ -370,3 +370,17 @@ test("a signing written up weeks after it was logged is listed once", () => {
   assert.equal(moves.length, 1)
   assert.equal(moves[0].date, "2026-11-23")
 })
+
+test("rumors are left out until a deal is made", () => {
+  const read = (title: string, text: string, partial: Partial<Report> = { source: "MLB.com" }) =>
+    movesFromReport(report({ title, text, ...partial })).map((move) => `${move.playerName}:${move.chip}`)
+  assert.deepEqual(read("Yankees interested in trade for Skubal", "They discussed a trade for Tarik Skubal."), [])
+  assert.deepEqual(read("Which teams make sense for Bregman", "Bregman is a free agent."), [])
+  assert.deepEqual(read("Mets, Dodgers in talks on Bichette", "Bichette is a free agent."), [])
+  assert.deepEqual(read("Best remaining spots for Bregman", "Bregman is a free agent."), [])
+  const tags = { categories: ["New York Yankees", "Gerrit Cole"] }
+  assert.deepEqual(read("Cole Expected To Opt Out Of Yankees Deal", "Gerrit Cole could opt out.", tags), [])
+  assert.deepEqual(read("Will Gerrit Cole Opt Out?", "Gerrit Cole can opt out.", tags), [])
+  assert.deepEqual(read("Red Sox send prospect to A's in trade for Eaton", "The deal is done."), ["Eaton:Traded"])
+  assert.deepEqual(read("Astros decline club option on Weiss", "Weiss is a free agent."), ["Weiss:Declined"])
+})

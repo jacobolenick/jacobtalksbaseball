@@ -1,4 +1,4 @@
-import { chipFor, classifyAround, fold, foreignLeague, inTitle, isEditorial, isSectionLabel, kindFromTitle, lastName, reportsMove, slugify } from "./classify"
+import { chipFor, classifyAround, fold, foreignLeague, inTitle, isEditorial, isRumor, isSectionLabel, kindFromTitle, lastName, reportsMove, slugify } from "./classify"
 import { clubFromLabel, clubsIn, type Club } from "./teams"
 import type { Kind, Move } from "./types"
 
@@ -179,6 +179,7 @@ export function movesFromReport(report: Report): Move[] {
   const blob = `${report.title}. ${report.text}`
 
   if (players.length) {
+    if (isRumor(report.title)) return []
     const moves: Move[] = []
     const seen = new Set<string>()
     for (const player of players) {
@@ -196,9 +197,11 @@ export function movesFromReport(report: Report): Move[] {
     .replace(/\s*\(source\)\s*$/i, "")
     .split(/\s*;\s*/)
     .flatMap((clause) => {
+      if (isRumor(clause)) return []
       const player = guessName(clause)
       if (!player) return []
-      const kind = classifyAround(`${clause}. ${report.text}`, player)
+      // Only the headline counts here: the story below it often recalls older deals.
+      const kind = kindFromTitle(clause, player) ?? classifyAround(clause, player)
       if (!kind) return []
       return [moveFor(report, player, kind, uniqueClubs([...clubs, ...clubsIn(clause)]))]
     })

@@ -43,6 +43,11 @@ export function isEditorial(title: string): boolean {
   )
 }
 
+/** Wording for a deal that has not been made: "in talks", "could sign", "expected to opt out". */
+export function isRumor(headline: string): boolean {
+  return /\?\s*$|^\s*(?:why|which|how|what|where|who|will|should|can)\b|\b(?:interest(?:ed)?|talks|talking|rumors?|rumored|could|may|might|would|should|consider(?:s|ed|ing)?|expected|likely|unlikely|possible|potential|close to|near(?:s|ing)?|target(?:s|ed|ing)?|eye(?:s|ing)|listening|shopping|seek(?:s|ing)?|weigh(?:s|ing)?|mull(?:s|ing)?|explor(?:e|es|ing)|discuss(?:es|ed|ing)?|linked|favorites?|suitors?|hop(?:e|es|ing)|want(?:s|ed)?|pursuit|pursuing|make sense|fits?)\b/i.test(headline)
+}
+
 /**
  * MLB Trade Rumors tags every completed move "Transactions". Rumors, notes, coaching hires,
  * chats, and "This Date In Transactions History" don't carry it, though they name players too.
