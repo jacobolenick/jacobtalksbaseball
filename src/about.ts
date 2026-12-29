@@ -37,11 +37,16 @@ export const BONUS_PARKS = [
   { name: "Old Yankee Stadium", club: "Yankees" },
 ]
 
+/** MLB swaps its photos of current players for a placeholder during a lockout, so these come from ESPN. */
+function espnPhoto(id: number): string {
+  return `https://a.espncdn.com/combiner/i?img=/i/headshots/mlb/players/full/${id}.png&w=350&h=254`
+}
+
 export const FAVORITE_PLAYERS = [
-  { id: 701762, name: "Nick Kurtz", team: "A's" },
-  { id: 805779, name: "Jacob Wilson", team: "A's" },
-  { id: 691718, name: "Pete Crow-Armstrong", team: "Cubs" },
-  { id: 592450, name: "Aaron Judge", team: "Yankees" },
+  { id: 701762, name: "Nick Kurtz", team: "A's", photo: espnPhoto(4966637) },
+  { id: 805779, name: "Jacob Wilson", team: "A's", photo: espnPhoto(4719300) },
+  { id: 691718, name: "Pete Crow-Armstrong", team: "Cubs", photo: espnPhoto(4717833) },
+  { id: 592450, name: "Aaron Judge", team: "Yankees", photo: espnPhoto(33192) },
 ]
 
 export const GREW_UP = [

@@ -3,7 +3,7 @@ import { handleWorld } from "./world"
 import { VIDEO_CHANNELS } from "../channels"
 import { atomFromEntries, channelEntries, dateFromEtag, datedUploads, mergeUploads, postedWithin, uploadsFromChannel, type ChannelEntry } from "../feed"
 import { OUTLETS, storiesFromOutlet } from "../outlets"
-import { episodesFromRss, PODCAST_PLAYLIST, PODCAST_RSS, type PodcastAudio } from "../podcast"
+import { episodesFromRss, PODCAST_PLAYLIST, PODCAST_RSS, videoEpisodes, type PodcastAudio, type PodcastVideo } from "../podcast"
 import { videosFromYouTube } from "../scores"
 
 export type ApiResult = {
@@ -148,17 +148,21 @@ async function browse(browseId: string, kind: "video" | "short", params?: string
   }
 }
 
-function newest(entries: ChannelEntry[]): { id: string; title: string; published: string; views: number | null; length: string | null }[] {
+function clipRow(entry: ChannelEntry): PodcastVideo {
+  return {
+    id: entry.id,
+    title: entry.title,
+    published: entry.published,
+    views: entry.views ?? null,
+    length: entry.length ?? null,
+  }
+}
+
+function newest(entries: ChannelEntry[]): PodcastVideo[] {
   return [...entries]
     .sort((a, b) => b.published.localeCompare(a.published))
     .slice(0, 30)
-    .map((entry) => ({
-      id: entry.id,
-      title: entry.title,
-      published: entry.published,
-      views: entry.views ?? null,
-      length: entry.length ?? null,
-    }))
+    .map(clipRow)
 }
 
 async function jacobFeed(): Promise<string | null> {
@@ -189,10 +193,15 @@ async function podcastAudio(): Promise<PodcastAudio[] | null> {
 async function podcastFeed(): Promise<string | null> {
   const cached = feedCache.get("podcast")
   if (cached && Date.now() - cached.at < 60 * 1000) return cached.xml
-  const [videos, audio] = await Promise.all([browse(`VL${PODCAST_PLAYLIST}`, "video"), podcastAudio()])
+  const [playlist, uploads, audio] = await Promise.all([
+    browse(`VL${PODCAST_PLAYLIST}`, "video"),
+    browseChannel(JACOB_CHANNEL, "video"),
+    podcastAudio(),
+  ])
+  const videos = playlist || uploads ? videoEpisodes(playlist ?? [], uploads ?? []).map(clipRow) : null
   if (!videos && !audio) return null
-  const body = JSON.stringify({ videos: videos && newest(videos), audio })
-  if (videos && audio) feedCache.set("podcast", { at: Date.now(), xml: body })
+  const body = JSON.stringify({ videos, audio })
+  if (playlist && uploads && audio) feedCache.set("podcast", { at: Date.now(), xml: body })
   return body
 }
 

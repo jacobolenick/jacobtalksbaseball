@@ -78,7 +78,7 @@ export function PodcastView() {
             ) : podcast.videos.length === 0 ? (
               <p className="empty">No video episodes yet.</p>
             ) : (
-              <div className="feed-list">
+              <div className="episode-grid">
                 {podcast.videos.map((video) => (
                   <button
                     key={video.id}

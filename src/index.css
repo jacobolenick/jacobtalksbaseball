@@ -1349,6 +1349,22 @@ footer {
 
 .podcast-links .story-link { margin-top: 0; }
 
+/* The newest episode leads at full width, with the rest two to a row. */
+.episode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.episode-grid .clip-card:first-child { grid-column: 1 / -1; }
+
+.episode-grid .clip-card:not(:first-child) {
+  display: flex;
+  flex-direction: column;
+}
+
+.episode-grid .clip-card:not(:first-child) .clip-title { font-size: 16px; }
+
 .episode {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
@@ -1378,6 +1394,7 @@ footer {
 @media (max-width: 560px) {
   .podcast-hero { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .podcast-hero img { max-width: 260px; margin: 0 auto; }
+  .episode-grid { grid-template-columns: minmax(0, 1fr); }
   .episode { grid-template-columns: 72px minmax(0, 1fr); }
   .episode img { width: 72px; height: 72px; }
 }

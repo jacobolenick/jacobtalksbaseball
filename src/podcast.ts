@@ -1,4 +1,4 @@
-import { attr, blocks, clip, decode, tag } from "./feed"
+import { attr, blocks, clip, decode, tag, type ChannelEntry } from "./feed"
 
 export const PODCAST_PLAYLIST = "PLWOrY6US8gnI"
 export const PODCAST_RSS = "https://media.rss.com/jacob-talks-baseball-podcast/feed.xml"
@@ -27,6 +27,19 @@ export function episodeLength(value: string): string | null {
   const minutes = Math.floor((total % 3600) / 60)
   const seconds = String(total % 60).padStart(2, "0")
   return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`
+}
+
+/**
+ * Every video episode, newest first. The channel lists its uploads in order, while older
+ * dates are only known to the month, so its order wins. A podcast video that never made it
+ * into the playlist still counts, and the playlist fills in what the channel page leaves out.
+ */
+export function videoEpisodes(playlist: ChannelEntry[], uploads: ChannelEntry[]): ChannelEntry[] {
+  const listed = new Set(playlist.map((entry) => entry.id))
+  const recent = uploads.filter((entry) => listed.has(entry.id) || /\bpodcast\b/i.test(entry.title))
+  const shown = new Set(recent.map((entry) => entry.id))
+  const older = playlist.filter((entry) => !shown.has(entry.id)).sort((a, b) => b.published.localeCompare(a.published))
+  return [...recent, ...older]
 }
 
 /** The show notes open with a summary, then turn into social links. Keep the summary. */

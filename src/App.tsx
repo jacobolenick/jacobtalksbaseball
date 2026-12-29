@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { clockET, dateLabel, shortDate, todayISO } from "./dates"
 import { isOption } from "./classify"
 import { headshot, teamLogo } from "./teams"
-import logo from "./assets/logo.png"
+import logo from "./assets/logo.svg"
 import { ChampionToast } from "./ChampionToast"
 import { FeedView } from "./FeedView"
 import { LeagueMenu } from "./LeagueMenu"
@@ -448,6 +448,13 @@ export default function App() {
         <Ticker items={tickerItems} loading={moves === null && !error} onOpen={openMove} onHome={home} />
         <div className="navbar">
           <nav className="tabs" aria-label="Sections">
+          <a href={placePath(league, "feed")} aria-current={tab === "feed" ? "page" : undefined} onClick={(event) => selectTab("feed", event)}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="3" width="12" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M7 6.5 L11 8 L7 9.5 Z" fill="currentColor" />
+            </svg>
+            Feed
+          </a>
           {league === "mlb" ? (
           <a href="/mlbmoves" aria-current={tab === "moves" ? "page" : undefined} onClick={(event) => selectTab("moves", event)}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -456,13 +463,6 @@ export default function App() {
             Moves
           </a>
           ) : null}
-          <a href={placePath(league, "feed")} aria-current={tab === "feed" ? "page" : undefined} onClick={(event) => selectTab("feed", event)}>
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="2" y="3" width="12" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
-              <path d="M7 6.5 L11 8 L7 9.5 Z" fill="currentColor" />
-            </svg>
-            Feed
-          </a>
           <a href={placePath(league, "scores")} aria-current={tab === "scores" ? "page" : undefined} onClick={(event) => selectTab("scores", event)}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.6" />

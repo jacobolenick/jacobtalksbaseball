@@ -68,14 +68,14 @@ export function ProfileButton({ pressed, onOpen }: { pressed: boolean; onOpen: (
   )
 }
 
-function People({ people, detail }: { people: { id: number; name: string; team?: string }[]; detail?: string }) {
+function People({ people, detail }: { people: { id: number; name: string; team?: string; photo?: string }[]; detail?: string }) {
   return (
     <div className="card">
       {people.map((person) => {
         const team = person.team ?? detail
         return (
           <div className="roster-row" key={person.id}>
-            <img src={headshot(person.id)} alt="" width={44} height={44} />
+            <img src={person.photo ?? headshot(person.id)} alt={person.name} width={44} height={44} />
             <span className="name">{person.name}</span>
             {team ? <span className="player-meta">{team}</span> : null}
           </div>
