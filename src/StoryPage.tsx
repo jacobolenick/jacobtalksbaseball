@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { allowedArticleUrl, loadBrief } from "./brief"
+import type { Span } from "./article"
 import { feedWhen, type FeedItem } from "./feed"
 import { relatedTo, storySlug } from "./story"
 
@@ -11,6 +12,20 @@ function BackButton({ onBack }: { onBack: () => void }) {
       </svg>
       Back to Feed
     </button>
+  )
+}
+
+function Spans({ spans }: { spans: Span[] }) {
+  return spans.map((span, index) =>
+    span.href ? (
+      <a key={index} href={span.href} target="_blank" rel="noopener noreferrer">{span.text}</a>
+    ) : span.style === "em" ? (
+      <em key={index}>{span.text}</em>
+    ) : span.style === "strong" ? (
+      <strong key={index}>{span.text}</strong>
+    ) : (
+      span.text
+    ),
   )
 }
 
@@ -73,11 +88,23 @@ export function StoryPage({
         <h1 ref={heading} tabIndex={-1}>{item.title}</h1>
         {byline ? <p className="article-meta">{byline}</p> : null}
         {item.image && !noImage ? <img src={item.image} alt="" onError={() => setNoImage(true)} /> : null}
-        {summary ? <p className="article-text">{summary}</p> : null}
-        <a className="story-link" href={item.url} target="_blank" rel="noopener noreferrer">
-          Full story on {item.source}
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
+        {item.body ? (
+          item.body.map((block, index) =>
+            block.type === "heading" ? (
+              <h2 key={index}><Spans spans={block.spans} /></h2>
+            ) : (
+              <p key={index} className="article-text"><Spans spans={block.spans} /></p>
+            ),
+          )
+        ) : (
+          <>
+            {summary ? <p className="article-text">{summary}</p> : null}
+            <a className="story-link" href={item.url} target="_blank" rel="noopener noreferrer">
+              Full story on {item.source}
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </>
+        )}
       </article>
       {related.items.length ? (
         <section className="group">

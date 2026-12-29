@@ -22,7 +22,7 @@ export function storySlug(item: FeedItem): string {
 
 export function findStory(items: FeedItem[], slug: string): FeedItem | undefined {
   const code = slug.split("-").pop()
-  return items.find((item) => item.kind === "news" && hash(item.id) === code)
+  return items.find((item) => (item.kind === "news" || item.kind === "article") && hash(item.id) === code)
 }
 
 /** Stories and videos about the same clubs, or the newest ones when there are none. */

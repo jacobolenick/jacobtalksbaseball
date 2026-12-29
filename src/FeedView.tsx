@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { ARTICLES } from "./articles"
 import { feedWhen, loadFeed, type FeedItem, type FeedKind } from "./feed"
 import { feedLede, storyPath, type LeagueId } from "./league"
 import { findStory, storySlug } from "./story"
@@ -8,6 +9,7 @@ import { YouTubeFrame } from "./YouTube"
 
 const FILTERS: { id: "all" | FeedKind; label: string }[] = [
   { id: "all", label: "All" },
+  { id: "article", label: "Articles" },
   { id: "news", label: "News" },
   { id: "video", label: "Video" },
   { id: "short", label: "Shorts" },
@@ -107,7 +109,7 @@ function StoryCard({
     <>
       <Cover src={item.image} alt="" />
       <div className="story-body">
-        <p className="kicker">{item.kind === "video" ? "Video" : "News"}</p>
+        <p className="kicker">{item.kind === "video" ? "Video" : item.kind === "article" ? "Article" : "News"}</p>
         <h3>{item.title}</h3>
         {item.text ? <p>{item.text}</p> : null}
         <p className="meta">
@@ -225,25 +227,28 @@ export function FeedView({
     return () => controller.abort()
   }, [attempt, league])
 
-  const shorts = (items ?? []).filter((item) => item.kind === "short")
-  const stories = (items ?? []).filter((item) => item.kind !== "short")
+  // Articles ship with the site, so they are there even while the feeds load.
+  const articles = league === "mlb" ? ARTICLES : []
+  const everything = [...(items ?? []), ...articles].sort((a, b) => b.stamp - a.stamp)
+  const shorts = everything.filter((item) => item.kind === "short")
+  const stories = everything.filter((item) => item.kind !== "short")
   const visibleStories =
     filter === "all"
-      ? [...stories.filter((item) => item.kind === "news").slice(0, 12), ...stories.filter((item) => item.kind === "video").slice(0, 6)].sort(
+      ? [...articles.slice(0, 6), ...stories.filter((item) => item.kind === "news").slice(0, 12), ...stories.filter((item) => item.kind === "video").slice(0, 6)].sort(
           (a, b) => b.stamp - a.stamp,
         )
       : stories.filter((item) => item.kind === filter)
   const visibleShorts = filter === "all" ? shorts.slice(0, 8) : shorts
 
-  if (story && items) {
-    const open = findStory(items, story)
+  const open = story ? findStory(everything, story) : undefined
+  if (story && (open || items)) {
     return (
       <>
         {open ? (
           <StoryPage
             key={open.id}
             item={open}
-            items={items}
+            items={everything}
             storyPath={(slug) => storyPath(league, slug)}
             onBack={onBack}
             onStory={openStory}
@@ -264,7 +269,7 @@ export function FeedView({
       </div>
       <p className="lede">{feedLede(league)}</p>
       <div className="segments feed-segments" role="group" aria-label="Filter the feed">
-        {FILTERS.map((item) => (
+        {FILTERS.filter((item) => item.id !== "article" || articles.length).map((item) => (
           <button
             key={item.id}
             type="button"
@@ -276,14 +281,14 @@ export function FeedView({
           </button>
         ))}
       </div>
-      {error && !items ? (
+      {error && !items && filter !== "article" ? (
         <div className="error">
           <p>{error}</p>
           <button type="button" className="retry" onClick={() => setAttempt((value) => value + 1)}>
             Try again
           </button>
         </div>
-      ) : items === null ? (
+      ) : items === null && filter !== "article" ? (
         <div className="list-skel" aria-hidden="true">
           <span />
           <span />

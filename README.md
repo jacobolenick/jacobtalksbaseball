@@ -16,6 +16,7 @@ The home of [Jacob Talks Baseball](https://jacobtalksbaseball.com): one place fo
 - A ticker across the top of every page shows the latest moves. The list refreshes every three minutes.
 
 ### Feed
+- Articles written by Jacob, readable in full on the site.
 - Baseball stories from MLB.com, ESPN, FOX Sports, CBS Sports, The Athletic, and the New York Post, each linking to the original article.
 - Stories about other sports are filtered out.
 - Videos and Shorts from MLB, ESPN, and all 30 clubs, playable on the page.
@@ -72,6 +73,7 @@ Then open http://127.0.0.1:5173.
 | `src/WorldScores.tsx`, `src/WorldTeams.tsx` | NPB, Mexican League, and LIDOM pages |
 | `src/PodcastView.tsx`, `src/podcast.ts` | The podcast page, with its playlist and RSS feed |
 | `src/Creator.tsx` | The about page |
+| `src/articles/` | Jacob's articles. To publish one, add `name.md` (a date, a headline, and the text) and its cover, `name.jpg` |
 | `src/outlets.ts` | News outlets in the feed, and the baseball-only filter |
 | `src/channels.ts` | YouTube channels in the feed |
 | `src/server/` | The feed endpoints under `/api` |

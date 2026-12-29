@@ -974,6 +974,19 @@ footer {
   line-height: 1.5;
 }
 
+.article h2 {
+  margin: 36px 0 0;
+  font-family: var(--display);
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+.article h2 + .article-text { margin-top: 12px; }
+
+.article-text a { color: var(--blue); }
+
 .article .story-link { margin-top: 20px; padding: 11px 18px; font-size: 14px; }
 
 .related {

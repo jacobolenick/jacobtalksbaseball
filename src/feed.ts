@@ -1,7 +1,8 @@
+import type { Block } from "./article"
 import { baseballClip, type VideoChannel } from "./channels"
 import { isoInNewYork, shortDate } from "./dates"
 
-export type FeedKind = "news" | "video" | "short"
+export type FeedKind = "article" | "news" | "video" | "short"
 
 export type FeedItem = {
   id: string
@@ -14,6 +15,8 @@ export type FeedItem = {
   author: string
   image?: string
   videoId?: string
+  /** The full text, for articles written for this site. */
+  body?: Block[]
 }
 
 export function decode(value: string): string {
