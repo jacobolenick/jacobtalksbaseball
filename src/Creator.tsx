@@ -16,8 +16,23 @@ const LINKS = [
 
 type Clip = { id: string; title: string; published: string; views: number | null; length: string | null }
 
-export function poster(id: string): string {
+function poster(id: string): string {
   return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
+}
+
+/** A wide video cover in full size. YouTube has no full size for some videos and sends a tiny stand-in. */
+export function VideoCover({ id }: { id: string }) {
+  const [small, setSmall] = useState(false)
+  return (
+    <img
+      src={small ? poster(id) : `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`}
+      alt=""
+      onLoad={(event) => {
+        if (event.currentTarget.naturalWidth <= 120) setSmall(true)
+      }}
+      onError={() => setSmall(true)}
+    />
+  )
 }
 
 export function clipMeta(clip: Clip, now: number): string {
@@ -353,7 +368,7 @@ export function ProfilePage() {
               <div className="feed-list">
                 {(expanded ? clips.videos : clips.videos.slice(0, 4)).map((clip) => (
                   <button key={clip.id} type="button" className="clip-card" onClick={() => setPlaying({ clip, kind: "video" })}>
-                    <img src={poster(clip.id)} alt="" />
+                    <VideoCover id={clip.id} />
                     <span className="clip-body">
                       <span className="clip-kicker">
                         <strong>Longform</strong>

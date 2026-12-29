@@ -74,6 +74,8 @@ Then open http://127.0.0.1:5173.
 | `src/PodcastView.tsx`, `src/podcast.ts` | The podcast page, with its playlist and RSS feed |
 | `src/Creator.tsx` | The about page |
 | `src/articles/` | Jacob's articles. To publish one, add `name.md` (a date, a headline, and the text) and its cover, `name.jpg` |
+| `src/pages.ts` | Each page's title and description for search engines and shared links |
+| `src/preview.ts` | The pages, sitemap, and `llms.txt` the build writes for search engines and AI assistants |
 | `src/outlets.ts` | News outlets in the feed, and the baseball-only filter |
 | `src/channels.ts` | YouTube channels in the feed |
 | `src/server/` | The feed endpoints under `/api` |

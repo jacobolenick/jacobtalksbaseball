@@ -13,6 +13,7 @@ import { ScoresView } from "./ScoresView"
 import { TeamsView } from "./TeamsView"
 import { WorldScores } from "./WorldScores"
 import { WorldTeams } from "./WorldTeams"
+import { pageInfo } from "./pages"
 import type { PageTab } from "./paths"
 import { Sheet, type SheetRequest } from "./Sheet"
 import { TeamFilter } from "./TeamFilter"
@@ -303,6 +304,11 @@ export default function App() {
     shownPage.current = page
     window.scrollTo({ top: 0, behavior: "instant" })
   }, [league, tab])
+
+  // An open story sets the title to its own headline.
+  useEffect(() => {
+    if (!story) document.title = pageInfo(league, tab).title
+  }, [league, tab, story])
   const [champions, setChampions] = useState(0)
   const movesRef = useRef<Move[] | null>(null)
   const abortRef = useRef<AbortController | null>(null)

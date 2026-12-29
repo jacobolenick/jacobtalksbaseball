@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import cover from "./assets/podcast.jpg"
-import { clipMeta, ClipPlayer, poster } from "./Creator"
+import { clipMeta, ClipPlayer, VideoCover } from "./Creator"
 import { postedAgo } from "./feed"
 import { loadPodcast, PODCAST_PLAYLIST, PODCAST_RSS, type Podcast, type PodcastVideo } from "./podcast"
 
@@ -89,7 +89,7 @@ export function PodcastView() {
                       setPlaying(video)
                     }}
                   >
-                    <img src={poster(video.id)} alt="" />
+                    <VideoCover id={video.id} />
                     <span className="clip-body">
                       <span className="clip-kicker">
                         <strong>YouTube</strong>

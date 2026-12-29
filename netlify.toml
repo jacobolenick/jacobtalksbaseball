@@ -12,7 +12,8 @@
 [functions.api]
   timeout = 26
 
-# These pages are the app. /api stays on the function because this list does not include it.
+# The build writes dist/_redirects, which comes first and serves each page with its own details.
+# These are the fallback. These pages are the app. /api stays on the function because this list does not include it.
 [[redirects]]
   from = "/mlbmoves"
   to = "/index.html"

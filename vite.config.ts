@@ -2,8 +2,9 @@ import { readdirSync, readFileSync } from "node:fs"
 import { defineConfig, type Plugin } from "vite"
 import react from "@vitejs/plugin-react"
 import { articleFrom } from "./src/article"
-import { storyPath } from "./src/league"
-import { articlePage, jpegSize } from "./src/preview"
+import { placePath, storyPath } from "./src/league"
+import { PAGES } from "./src/pages"
+import { articlePage, borrowedStoryPage, jpegSize, llmsGuide, sectionPage, sitemap } from "./src/preview"
 import { handleApi } from "./src/server/api"
 import { storySlug } from "./src/story"
 
@@ -35,35 +36,57 @@ function mlbFeeds(): Plugin {
   }
 }
 
-/** Writes a page for each article, so a shared link shows its own cover and headline. */
-function articlePages(): Plugin {
+/**
+ * Writes a page for every section and article with its own details and text already in place,
+ * for search engines, AI assistants, and link previews, which mostly do not run the app.
+ */
+function builtPages(): Plugin {
   return {
-    name: "article-pages",
+    name: "built-pages",
     apply: "build",
     enforce: "post",
     generateBundle(_, bundle) {
       const index = bundle["index.html"]
       if (index?.type !== "asset") throw new Error("index.html was not built.")
       const html = String(index.source)
+      const built = (source: string) => {
+        const file = Object.values(bundle).find((output) => output.type === "asset" && output.originalFileNames.some((path) => path.endsWith(source)))
+        if (!file) throw new Error(`${source} is missing from the build.`)
+        return `/${file.fileName}`
+      }
+      const logo = built("assets/logo.svg")
       const folder = new URL("./src/articles/", import.meta.url)
+      const articles = readdirSync(folder)
+        .filter((file) => file.endsWith(".md"))
+        .map((file) => file.replace(/\.md$/, ""))
+        .map((name) => ({
+          item: articleFrom(name, readFileSync(new URL(`${name}.md`, folder), "utf8"), built(`articles/${name}.jpg`)),
+          size: jpegSize(readFileSync(new URL(`${name}.jpg`, folder))),
+        }))
+        .sort((a, b) => b.item.stamp - a.item.stamp)
+      const items = articles.map((article) => article.item)
+
       const rules: string[] = []
-      for (const file of readdirSync(folder).filter((name) => name.endsWith(".md"))) {
-        const name = file.replace(/\.md$/, "")
-        const cover = Object.values(bundle).find(
-          (output) => output.type === "asset" && output.originalFileNames.some((path) => path.endsWith(`articles/${name}.jpg`)),
-        )
-        if (!cover) throw new Error(`${file} needs a cover, ${name}.jpg.`)
-        const item = articleFrom(name, readFileSync(new URL(file, folder), "utf8"), `/${cover.fileName}`)
-        const path = storyPath("mlb", storySlug(item))
-        this.emitFile({
-          type: "asset",
-          fileName: `${path.slice(1)}.html`,
-          source: articlePage(html, item, jpegSize(readFileSync(new URL(`${name}.jpg`, folder)))),
-        })
+      const write = (fileName: string, source: string) => this.emitFile({ type: "asset", fileName, source })
+      const page = (path: string, source: string) => {
+        write(`${path.slice(1)}.html`, source)
         rules.push(`${path} ${path}.html 200`)
       }
-      // Netlify reads this file before netlify.toml, so these win over its /newsfeed/* rule.
-      this.emitFile({ type: "asset", fileName: "_redirects", source: `${rules.join("\n")}\n` })
+
+      for (const { item, size } of articles) page(storyPath("mlb", storySlug(item)), articlePage(html, item, size, logo))
+      for (const { league, tab, info } of PAGES) {
+        const source = sectionPage(html, info, logo, items)
+        if (info.path === "/") index.source = source
+        page(placePath(league, tab), source)
+        if (league !== "mlb" && tab === "scores") rules.push(`/${league} ${info.path}.html 200`)
+      }
+      write("story.html", borrowedStoryPage(html))
+      for (const feed of ["/newsfeed", "/npb/feed", "/lmb/feed", "/lidom/feed"]) rules.push(`${feed}/* /story.html 200`)
+
+      // Netlify reads this file before netlify.toml, and takes the first rule that fits.
+      write("_redirects", `${rules.join("\n")}\n`)
+      write("sitemap.xml", sitemap(items))
+      write("llms.txt", llmsGuide(items))
     },
   }
 }
@@ -75,7 +98,7 @@ type NodeResponse = {
 }
 
 export default defineConfig({
-  plugins: [react(), mlbFeeds(), articlePages()],
+  plugins: [react(), mlbFeeds(), builtPages()],
   server: {
     host: "127.0.0.1",
     port: 5173,

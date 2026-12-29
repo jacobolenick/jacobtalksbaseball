@@ -4,9 +4,6 @@ import type { Span } from "./article"
 import { feedWhen, type FeedItem } from "./feed"
 import { relatedTo, storySlug } from "./story"
 
-// An article link can open with its own title already set, so leaving it goes back to this one.
-const SITE_TITLE = "Jacob Talks Baseball | MLB News, Scores, Moves, and more"
-
 function BackButton({ onBack }: { onBack: () => void }) {
   return (
     <button type="button" className="story-back" onClick={onBack}>
@@ -65,9 +62,6 @@ export function StoryPage({
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
     document.title = `${item.title} | Jacob Talks Baseball`
-    return () => {
-      document.title = SITE_TITLE
-    }
   }, [item])
 
   useEffect(() => {
