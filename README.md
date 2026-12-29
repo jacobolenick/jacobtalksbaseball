@@ -28,6 +28,9 @@ The home of [Jacob Talks Baseball](https://jacobtalksbaseball.com): one place fo
 - A page for each MLB club with its active roster, coaching staff, front office, and payroll.
 - Division winners and the World Series champion are marked.
 
+### Podcast
+- Episodes of the Jacob Talks Baseball Podcast, to watch from the YouTube playlist or listen to from the RSS feed. New episodes appear on their own.
+
 ### Leagues around the world
 Use the menu in the top corner to switch to Japan's **NPB**, the **Mexican League**, or the Dominican Republic's **LIDOM**. Each has its own scores, teams, and feed.
 
@@ -67,6 +70,7 @@ Then open http://127.0.0.1:5173.
 | `src/App.tsx` | Page layout, navigation, and the Moves page |
 | `src/FeedView.tsx`, `src/ScoresView.tsx`, `src/TeamsView.tsx` | The other MLB pages |
 | `src/WorldScores.tsx`, `src/WorldTeams.tsx` | NPB, Mexican League, and LIDOM pages |
+| `src/PodcastView.tsx`, `src/podcast.ts` | The podcast page, with its playlist and RSS feed |
 | `src/Creator.tsx` | The about page |
 | `src/outlets.ts` | News outlets in the feed, and the baseball-only filter |
 | `src/channels.ts` | YouTube channels in the feed |

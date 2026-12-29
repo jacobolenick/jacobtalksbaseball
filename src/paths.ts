@@ -1,10 +1,11 @@
-export type PageTab = "moves" | "feed" | "scores" | "teams" | "profile"
+export type PageTab = "moves" | "feed" | "scores" | "teams" | "podcast" | "profile"
 
 const PATHS: Record<PageTab, string> = {
   moves: "/mlbmoves",
   feed: "/newsfeed",
   scores: "/scores",
   teams: "/teams",
+  podcast: "/podcast",
   profile: "/jacob",
 }
 

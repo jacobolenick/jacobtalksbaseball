@@ -8,6 +8,7 @@ import { FeedView } from "./FeedView"
 import { LeagueMenu } from "./LeagueMenu"
 import { placePath, readPlace, storyPath, type LeagueId } from "./league"
 import { ProfileButton, ProfilePage } from "./Creator"
+import { PodcastView } from "./PodcastView"
 import { ScoresView } from "./ScoresView"
 import { TeamsView } from "./TeamsView"
 import { WorldScores } from "./WorldScores"
@@ -381,7 +382,7 @@ export default function App() {
   }, [])
 
   function visit(next: PageTab, nextLeague: LeagueId = league) {
-    const target: LeagueId = next === "profile" ? "mlb" : nextLeague
+    const target: LeagueId = next === "profile" || next === "podcast" ? "mlb" : nextLeague
     const path = placePath(target, next)
     if (window.location.pathname !== path) history.pushState({ league: target, tab: next }, "", path)
     setPlace({ league: target, tab: next })
@@ -477,6 +478,13 @@ export default function App() {
             </svg>
             Teams
           </a>
+          <a href="/podcast" aria-current={tab === "podcast" ? "page" : undefined} onClick={(event) => selectTab("podcast", event)}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="5.5" y="1.5" width="5" height="8" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+            Podcast
+          </a>
           </nav>
           <LeagueMenu league={league} onChange={selectLeague} />
           <ProfileButton
@@ -496,6 +504,8 @@ export default function App() {
           <ScoresView />
         ) : tab === "teams" ? (
           <TeamsView />
+        ) : tab === "podcast" ? (
+          <PodcastView />
         ) : tab === "profile" ? (
           <ProfilePage />
         ) : (

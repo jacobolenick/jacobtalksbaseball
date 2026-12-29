@@ -16,11 +16,11 @@ const LINKS = [
 
 type Clip = { id: string; title: string; published: string; views: number | null; length: string | null }
 
-function poster(id: string): string {
+export function poster(id: string): string {
   return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
 }
 
-function clipMeta(clip: Clip, now: number): string {
+export function clipMeta(clip: Clip, now: number): string {
   const when = postedAgo(clip.published, now)
   const views = clip.views === null ? "" : formatViews(clip.views)
   return [views, when].filter(Boolean).join(" · ")
@@ -97,7 +97,7 @@ function Check({ on }: { on: boolean }) {
   )
 }
 
-function ClipPlayer({ clip, kind, onClose }: { clip: Clip; kind: "video" | "short"; onClose: () => void }) {
+export function ClipPlayer({ clip, kind, onClose }: { clip: Clip; kind: "video" | "short"; onClose: () => void }) {
   useEffect(() => {
     const previous = document.body.style.overflow
     document.body.style.overflow = "hidden"

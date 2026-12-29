@@ -54,6 +54,16 @@
   status = 200
 
 [[redirects]]
+  from = "/podcast"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/podcast/"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
   from = "/jacob"
   to = "/index.html"
   status = 200
