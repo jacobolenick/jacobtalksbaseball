@@ -1136,6 +1136,27 @@ footer {
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.18);
 }
 
+/* The standard scrollbar paints a square strip over the rounded corners, so this one is see-through and stops short of them. */
+.sheet::-webkit-scrollbar { width: 12px; }
+
+.sheet::-webkit-scrollbar-track {
+  margin: 22px 0;
+  background: transparent;
+}
+
+.sheet::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: #c7c7cc content-box;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .sheet {
+    scrollbar-width: thin;
+    scrollbar-color: #c7c7cc transparent;
+  }
+}
+
 .sheet:focus { outline: none; }
 
 .sheet-close {
