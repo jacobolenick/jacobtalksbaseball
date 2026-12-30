@@ -1,4 +1,4 @@
-import { isForeignLeague, placePath, teamsLede, type LeagueId } from "./league"
+import { FOREIGN_LEAGUES, isForeignLeague, placePath, teamsLede, type LeagueId } from "./league"
 import type { PageTab } from "./paths"
 
 export const SITE = "https://jacobtalksbaseball.com"
@@ -51,6 +51,7 @@ const MLB: Record<PageTab, Omit<PageInfo, "path">> = {
 }
 
 const NAMES = {
+  aaa: { short: "Triple-A", long: "Triple-A, the top level of Minor League Baseball (MiLB)" },
   npb: { short: "NPB", long: "Japan's Nippon Professional Baseball (NPB)" },
   lmb: { short: "Mexican League", long: "the Mexican League (Liga Mexicana de Béisbol)" },
   lidom: { short: "LIDOM", long: "LIDOM, the Dominican Republic's winter league" },
@@ -75,7 +76,7 @@ const WORLD_TABS: PageTab[] = ["scores", "teams", "feed"]
 
 export const PAGES: { league: LeagueId; tab: PageTab; info: PageInfo }[] = [
   ...MLB_TABS.map((tab) => ({ league: "mlb" as LeagueId, tab, info: pageInfo("mlb", tab) })),
-  ...(["npb", "lmb", "lidom"] as LeagueId[]).flatMap((league) => WORLD_TABS.map((tab) => ({ league, tab, info: pageInfo(league, tab) }))),
+  ...FOREIGN_LEAGUES.flatMap((league) => WORLD_TABS.map((tab) => ({ league, tab, info: pageInfo(league, tab) }))),
 ]
 
 export const SOCIAL = [

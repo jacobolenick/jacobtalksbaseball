@@ -1,5 +1,7 @@
 import { seriesWinner } from "./club"
 import { addDays } from "./dates"
+import type { ForeignLeague } from "./league"
+import { TRIPLE_A_CLUBS, tripleAChampion } from "./tripleA"
 import type { BoxScore, Decisions, Linescore, PitcherLine, ScoreGame, Starter } from "./scores"
 
 export type WorldClub = {
@@ -13,6 +15,8 @@ export type WorldClub = {
   manager?: string
   city?: string
   stadium?: string
+  /** The MLB club a minor league club feeds. */
+  parent?: string
 }
 
 export type WorldGame = ScoreGame & {
@@ -137,13 +141,14 @@ export function fold(value: string): string {
     .trim()
 }
 
-export function clubsFor(league: "npb" | "lmb" | "lidom"): WorldClub[] {
+export function clubsFor(league: ForeignLeague): WorldClub[] {
+  if (league === "aaa") return TRIPLE_A_CLUBS
   if (league === "npb") return NPB_CLUBS
   if (league === "lmb") return LMB_CLUBS
   return LIDOM_CLUBS
 }
 
-export function clubByLeagueId(league: "npb" | "lmb" | "lidom", id: number): WorldClub | undefined {
+export function clubByLeagueId(league: ForeignLeague, id: number): WorldClub | undefined {
   return clubsFor(league).find((club) => club.id === id)
 }
 
@@ -369,7 +374,7 @@ export function gamesFromLidomList(html: string, iso: string): { id: number; awa
 }
 
 export function directoryFromGames(
-  league: "npb" | "lmb" | "lidom",
+  league: ForeignLeague,
   games: WorldGame[],
   today: string,
 ): WorldDirectory {
@@ -414,7 +419,7 @@ export function directoryFromGames(
       : league === "lmb"
         ? games.filter((game) => game.gameType === "K")
         : []
-  const championId = seriesWinner(championGames.map((game) => ({ ...game, final: true })))
+  const championId = league === "aaa" ? tripleAChampion(games) : seriesWinner(championGames.map((game) => ({ ...game, final: true })))
   return {
     season: league === "lidom" ? "2026–27" : "2026",
     divisions: names.map((name) => ({
@@ -430,7 +435,7 @@ export function directoryFromGames(
     honors: {
       divisionIds,
       championId,
-      championLabel: league === "npb" ? "Japan Series" : league === "lmb" ? "Serie del Rey" : "",
+      championLabel: league === "aaa" ? "Triple-A champions" : league === "npb" ? "Japan Series" : league === "lmb" ? "Serie del Rey" : "",
     },
   }
 }
@@ -449,6 +454,8 @@ export function seriesName(gameType: string): string {
   if (gameType === "C") return "Climax Series"
   if (gameType === "W") return "Japan Series"
   if (gameType === "Z") return "Playoffs"
+  if (gameType === "TL") return "League Championship"
+  if (gameType === "TN") return "Triple-A National Championship"
   if (gameType === "K") return "Serie del Rey"
   if (gameType === "P") return "Postseason"
   return ""

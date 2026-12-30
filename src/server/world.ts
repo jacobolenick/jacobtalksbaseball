@@ -1,6 +1,6 @@
 import type { FeedItem } from "../feed"
 import { atomFromEntries, channelEntries, mergeUploads, uploadsFromChannel, videosFromAtom, type ChannelEntry } from "../feed"
-import { videosFromYouTube } from "../scores"
+import { boxFromApi, decisionsFromSchedule, linescoreFromApi, videosFromYouTube } from "../scores"
 import type { BoxScore, Decisions, Linescore, PitcherLine, Starter } from "../scores"
 import {
   boxFromSides,
@@ -26,6 +26,9 @@ import {
   type WorldGame,
   type WorldRoster,
 } from "../worldParse"
+import { coachesFromRoster, rosterGroups } from "../club"
+import { isForeignLeague, type ForeignLeague } from "../league"
+import { gamesFromTripleA, storiesFromClub, TRIPLE_A_CLUBS, TRIPLE_A_SEASON } from "../tripleA"
 import type { ApiResult } from "./api"
 
 function reply(status: number, contentType: string, body: string, cache: boolean): ApiResult {
@@ -46,7 +49,8 @@ const youtubeClient = { clientName: "WEB", clientVersion: "2.20251021.00.00", hl
 
 const memory = new Map<string, { at: number; body: string }>()
 
-const VIDEO_CHANNELS: Record<"lmb" | "lidom", { name: string; id: string }> = {
+const VIDEO_CHANNELS: Record<"aaa" | "lmb" | "lidom", { name: string; id: string }> = {
+  aaa: { name: "Minor League Baseball", id: "UCiAnyTzITXGcNIBTBo6xfWQ" },
   lmb: { name: "LMB", id: "UCK2zXiKpzbIrooNi6oRBLvg" },
   lidom: { name: "LIDOM", id: "UCEqhcOIa_Z1uhbQmMb0lM2g" },
 }
@@ -223,7 +227,71 @@ async function lidomGames(): Promise<WorldGame[]> {
   })
 }
 
-async function gamesFor(league: "npb" | "lmb" | "lidom"): Promise<WorldGame[]> {
+const MLB_API = "https://statsapi.mlb.com/api/v1"
+
+async function tripleAGames(): Promise<WorldGame[]> {
+  return remember("aaa-games", 3 * 60 * 1000, async () => {
+    const url = `${MLB_API}/schedule?sportId=11&season=${TRIPLE_A_SEASON}&startDate=${TRIPLE_A_SEASON}-03-01&endDate=${TRIPLE_A_SEASON}-11-15&gameTypes=R,F,D,L,W,C&fields=dates,date,games,gamePk,gameType,status,abstractGameState,teams,away,home,team,id,name,score`
+    const games = gamesFromTripleA(JSON.parse(await textFrom(url, 12000)))
+    if (!games.length) throw new Error("Triple-A scores unavailable")
+    return games
+  })
+}
+
+/** Each club posts to its own feed, so a club that fails is left out. */
+async function tripleAStories(): Promise<FeedItem[]> {
+  const lists = await pool(TRIPLE_A_CLUBS, 10, (club) =>
+    textFrom(`https://www.milb.com/${club.slug}/feeds/news/rss.xml`, 5000)
+      .then((xml) => storiesFromClub(club, xml))
+      .catch(() => []),
+  )
+  return lists.flat()
+}
+
+async function tripleAFeed(): Promise<FeedItem[]> {
+  const channel = VIDEO_CHANNELS.aaa
+  const [stories, videos, shorts] = await Promise.all([
+    tripleAStories(),
+    channelFeed(channel, "video").catch(() => []),
+    channelFeed(channel, "short").catch(() => []),
+  ])
+  const items = [...stories, ...videoItems(videos, "video"), ...videoItems(shorts, "short")]
+  if (!items.length) throw new Error("Feed unavailable")
+  return items.sort((a, b) => b.stamp - a.stamp)
+}
+
+async function tripleADetail(id: number): Promise<{ linescore: Linescore | null; box: BoxScore | null; decisions: Decisions }> {
+  const read = (path: string): Promise<unknown> => textFrom(`${MLB_API}${path}`).then((body) => JSON.parse(body) as unknown).catch(() => null)
+  const [lines, box, schedule] = await Promise.all([
+    read(`/game/${id}/linescore`),
+    read(`/game/${id}/boxscore`),
+    read(`/schedule?sportId=11&gamePk=${id}&hydrate=decisions`),
+  ])
+  const detail = { linescore: linescoreFromApi(lines), box: boxFromApi(box), decisions: decisionsFromSchedule(schedule) }
+  if (!detail.linescore && !detail.box) throw new Error("Game unavailable")
+  return detail
+}
+
+async function tripleARoster(id: number): Promise<WorldRoster> {
+  const read = async (path: string) => (JSON.parse(await textFrom(`${MLB_API}/teams/${id}/${path}`)) as { roster?: unknown }).roster
+  const [players, staff] = await Promise.all([
+    read(`roster?rosterType=active&season=${TRIPLE_A_SEASON}`),
+    read(`coaches?season=${TRIPLE_A_SEASON}`).catch(() => []),
+  ])
+  return {
+    coaches: coachesFromRoster(staff),
+    groups: rosterGroups(players).map((group) => ({
+      label: group.label,
+      players: group.players.map((player) => ({
+        ...player,
+        photo: `https://img.mlbstatic.com/mlb-photos/image/upload/w_180,q_auto:best/v1/people/${player.id}/headshot/milb/current`,
+      })),
+    })),
+  }
+}
+
+async function gamesFor(league: ForeignLeague): Promise<WorldGame[]> {
+  if (league === "aaa") return tripleAGames()
   if (league === "npb") return npbGames()
   if (league === "lmb") return lmbGames()
   return lidomGames()
@@ -256,8 +324,9 @@ function videoItems(entries: ChannelEntry[], kind: "video" | "short"): FeedItem[
   return videosFromAtom(atomFromEntries(entries), kind)
 }
 
-async function feedFor(league: "npb" | "lmb" | "lidom"): Promise<FeedItem[]> {
+async function feedFor(league: ForeignLeague): Promise<FeedItem[]> {
   return remember(`feed-${league}`, 10 * 60 * 1000, async () => {
+    if (league === "aaa") return tripleAFeed()
     const newsPromise =
       league === "npb"
         ? textFrom("https://npb.jp/games/2026/").then(npbStories).catch(() => [])
@@ -311,7 +380,8 @@ function starterLine(name: string | undefined, id: number): Starter[] {
   return [{ id, name, pos: "P", order: 1 }]
 }
 
-async function gameDetail(league: "npb" | "lmb" | "lidom", id: number): Promise<{ linescore: Linescore | null; box: BoxScore | null; decisions: Decisions }> {
+async function gameDetail(league: ForeignLeague, id: number): Promise<{ linescore: Linescore | null; box: BoxScore | null; decisions: Decisions }> {
+  if (league === "aaa") return tripleADetail(id)
   const games = await gamesFor(league)
   const game = games.find((item) => item.id === id)
   if (!game) throw new Error("Game unavailable")
@@ -353,9 +423,10 @@ async function gameDetail(league: "npb" | "lmb" | "lidom", id: number): Promise<
   }
 }
 
-async function rosterFor(league: "npb" | "lmb" | "lidom", id: number): Promise<WorldRoster & { clubId: number }> {
+async function rosterFor(league: ForeignLeague, id: number): Promise<WorldRoster & { clubId: number }> {
   const club = clubByLeagueId(league, id)
   if (!club) throw new Error("Team unavailable")
+  if (league === "aaa") return { clubId: id, ...(await tripleARoster(id)) }
   if (league === "npb") {
     const roster = rosterFromNpb(await textFrom(`https://npb.jp/bis/teams/rst_${club.code}.html`))
     return { clubId: id, ...roster }
@@ -374,7 +445,7 @@ export async function handleWorld(rawUrl: string, cache: boolean): Promise<ApiRe
   if (parts[0] !== "api" || parts[1] !== "world") return null
   const league = parts[2]
   const action = parts[3]
-  if (league !== "npb" && league !== "lmb" && league !== "lidom") return reply(404, "text/plain; charset=utf-8", "Unknown league", false)
+  if (!league || !isForeignLeague(league)) return reply(404, "text/plain; charset=utf-8", "Unknown league", false)
   try {
     if (action === "scores") {
       const games = await gamesFor(league)

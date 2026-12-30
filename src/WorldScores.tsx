@@ -162,7 +162,7 @@ function GameSheet({ league, game, onClose }: { league: ForeignLeague; game: Wor
           decisions: next.decisions.win || next.decisions.loss || next.decisions.save ? next.decisions : (game.decisions ?? {}),
           videoId: null,
         })
-        return loadWorldHighlight(game.awayName, game.homeName, controller.signal).catch(() => null)
+        return loadWorldHighlight(league, game, controller.signal).catch(() => null)
       })
       .then((videoId) => {
         if (controller.signal.aborted) return
@@ -311,7 +311,7 @@ export function WorldScores({ league }: { league: ForeignLeague }) {
               {group.label}
               <span>{group.games.length}</span>
             </h2>
-            <div className="card">
+            <div className={league === "aaa" ? "card long-names" : "card"}>
               {group.games.map((game) => {
                 const series = seriesName(game.gameType)
                 return (

@@ -38,7 +38,7 @@ function Honors({ league, id, directory }: { league: ForeignLeague; id: number; 
   const division = directory.honors.divisionIds.includes(id)
   const champion = directory.honors.championId === id
   if (!division && !champion) return null
-  const divisionLabel = league === "npb" ? "League champions" : "Zone leaders"
+  const divisionLabel = league === "npb" ? "League champions" : league === "aaa" ? "Best record in division" : "Zone leaders"
   return (
     <span className="honors">
       {division ? <span className="chip">{divisionLabel}</span> : null}
@@ -105,6 +105,7 @@ function ClubPage({
         </p>
       ) : null}
       {place ? <p className="lede">{place}</p> : null}
+      {club?.parent ? <p className="lede">{`Triple-A club of the ${club.parent}`}</p> : null}
       {error ? (
         <div className="error">
           <p>{error}</p>
@@ -226,11 +227,14 @@ export function WorldTeams({ league }: { league: ForeignLeague }) {
         directory.divisions.map((division) => (
           <section className="group" key={division.id}>
             <h2>{division.name}</h2>
-            <div className="card">
+            <div className={league === "aaa" ? "card long-names" : "card"}>
               {division.teams.map((team) => (
                 <button key={team.id} type="button" className="team-row" onClick={() => open(team.id)}>
                   <Mark src={team.logo} name={team.nick} size={36} />
-                  <span className="name">{team.nick}</span>
+                  <span className="name">
+                    {team.nick}
+                    {team.parent ? <small className="parent-club">{team.parent}</small> : null}
+                  </span>
                   <span className="chip">{recordLabel(team)}</span>
                   {directory ? <Honors league={league} id={team.id} directory={directory} /> : null}
                 </button>

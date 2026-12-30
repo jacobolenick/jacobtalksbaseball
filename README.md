@@ -32,8 +32,8 @@ The home of [Jacob Talks Baseball](https://jacobtalksbaseball.com): one place fo
 ### Podcast
 - Episodes of the Jacob Talks Baseball Podcast, to watch from the YouTube playlist or listen to from the RSS feed. New episodes appear on their own.
 
-### Leagues around the world
-Use the menu in the top corner to switch to Japan's **NPB**, the **Mexican League**, or the Dominican Republic's **LIDOM**. Each has its own scores, teams, and feed.
+### More leagues
+Use the menu in the top corner to switch to **Triple-A**, Japan's **NPB**, the **Mexican League**, or the Dominican Republic's **LIDOM**. Each has its own scores, teams, and feed.
 
 ### About Jacob
 Jacob's latest videos and Shorts, social links, favorite team and players, and a checklist of the ballparks he has visited.
@@ -70,7 +70,8 @@ Then open http://127.0.0.1:5173.
 | --- | --- |
 | `src/App.tsx` | Page layout, navigation, and the Moves page |
 | `src/FeedView.tsx`, `src/ScoresView.tsx`, `src/TeamsView.tsx` | The other MLB pages |
-| `src/WorldScores.tsx`, `src/WorldTeams.tsx` | NPB, Mexican League, and LIDOM pages |
+| `src/WorldScores.tsx`, `src/WorldTeams.tsx` | Triple-A, NPB, Mexican League, and LIDOM pages |
+| `src/tripleA.ts` | The Triple-A clubs, and how their scores and news are read |
 | `src/PodcastView.tsx`, `src/podcast.ts` | The podcast page, with its playlist and RSS feed |
 | `src/Creator.tsx` | The about page |
 | `src/articles/` | Jacob's articles. To publish one, add `name.md` (a date, a headline, and the text) and its cover, `name.jpg` |

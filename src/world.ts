@@ -1,6 +1,7 @@
 import type { FeedItem } from "./feed"
 import type { ForeignLeague } from "./league"
 import type { BoxScore, Decisions, HighlightHit, Linescore } from "./scores"
+import { longDate, tripleAHighlight } from "./tripleA"
 import { highlightPick, type WorldClub, type WorldDirectory, type WorldGame, type WorldRoster } from "./worldParse"
 
 export type WorldDetail = {
@@ -39,10 +40,12 @@ export function loadWorldFeed(league: ForeignLeague, signal: AbortSignal): Promi
   return readJson<{ items: FeedItem[] }>(`/api/world/${league}/feed`, signal).then((body) => body.items)
 }
 
-export async function loadWorldHighlight(away: string, home: string, signal: AbortSignal): Promise<string | null> {
-  const query = `${away} ${home} highlight`
+export async function loadWorldHighlight(league: ForeignLeague, game: WorldGame, signal: AbortSignal): Promise<string | null> {
+  const { awayName: away, homeName: home } = game
+  const query = league === "aaa" ? `${away} vs. ${home} MiLB highlights ${longDate(game.date)}` : `${away} ${home} highlight`
   const response = await fetch(`/api/highlight?q=${encodeURIComponent(query)}`, { signal })
   if (!response.ok) return null
   const body = (await response.json()) as { videos?: HighlightHit[] }
+  if (league === "aaa") return tripleAHighlight(body.videos ?? [], away, home, game.date)
   return highlightPick(body.videos ?? [], [away], [home])
 }

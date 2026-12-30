@@ -1787,6 +1787,36 @@ footer {
   font-weight: 650;
 }
 
+/* Full club names need the whole row on a phone, so labels drop below them. */
+@media (max-width: 560px) {
+  .long-names .score-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .long-names .score-row .chip { align-self: flex-start; margin-left: 38px; }
+
+  .long-names .team-row { flex-wrap: wrap; }
+
+  .long-names .team-row .name { white-space: normal; }
+
+  .long-names .team-row .honors {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    margin-top: -4px;
+    padding-left: 48px;
+  }
+}
+
+.parent-club {
+  display: block;
+  margin-top: 2px;
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 450;
+}
+
 .honors {
   display: flex;
   flex-wrap: wrap;

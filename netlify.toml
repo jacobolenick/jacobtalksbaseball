@@ -75,6 +75,16 @@
   status = 200
 
 [[redirects]]
+  from = "/aaa"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/aaa/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
   from = "/npb"
   to = "/index.html"
   status = 200

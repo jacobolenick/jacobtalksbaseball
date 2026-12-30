@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { defineConfig, type Plugin } from "vite"
 import react from "@vitejs/plugin-react"
 import { articleFrom } from "./src/article"
-import { placePath, storyPath } from "./src/league"
+import { FOREIGN_LEAGUES, placePath, storyPath } from "./src/league"
 import { PAGES } from "./src/pages"
 import { articlePage, borrowedStoryPage, jpegSize, llmsGuide, sectionPage, sitemap } from "./src/preview"
 import { handleApi } from "./src/server/api"
@@ -81,7 +81,7 @@ function builtPages(): Plugin {
         if (league !== "mlb" && tab === "scores") rules.push(`/${league} ${info.path}.html 200`)
       }
       write("story.html", borrowedStoryPage(html))
-      for (const feed of ["/newsfeed", "/npb/feed", "/lmb/feed", "/lidom/feed"]) rules.push(`${feed}/* /story.html 200`)
+      for (const feed of ["/newsfeed", ...FOREIGN_LEAGUES.map((league) => `/${league}/feed`)]) rules.push(`${feed}/* /story.html 200`)
 
       // Netlify reads this file before netlify.toml, and takes the first rule that fits.
       write("_redirects", `${rules.join("\n")}\n`)
